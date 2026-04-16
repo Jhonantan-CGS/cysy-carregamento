@@ -781,6 +781,100 @@ function filtrarLotesValidos(lotesArray, lotesMapCompleto = {}) {
 }
 
 // ==========================================
+// MÓDULO: BUSCA INTELIGENTE DE LOTES
+// ==========================================
+// Função centralizada para buscar lotes por final (sufixo de 4+ dígitos)
+// Reutilizável em toda a aplicação
+function buscarLotesPorFinal(lotesMap, valorDigitado, produtoFiltro = null, respeitarBloqueados = true) {
+  const termo = String(valorDigitado || '').trim().toUpperCase();
+  const matches = [];
+  const bloqueados = respeitarBloqueados ? (window.lotesBloquedosMap || {}) : {};
+
+  if (!termo) return matches;
+
+  // Iterar sobre todos os produtos (ou apenas o filtro, se especificado)
+  Object.entries(lotesMap || {}).forEach(([produto, lotes]) => {
+    // Se há filtro de produto, pular se não corresponde
+    if (produtoFiltro && normalizeName(produto) !== normalizeName(produtoFiltro)) {
+      return;
+    }
+
+    Object.entries(lotes || {}).forEach(([lote, saldo]) => {
+      // Pular lotes bloqueados
+      if (bloqueados[lote]) return;
+
+      const loteUp = lote.toUpperCase();
+
+      // Tipo 1: Match exato (número completo)
+      if (loteUp === termo) {
+        matches.push({
+          lote,
+          saldo,
+          produto,
+          tipo: 'exato',
+          prioridade: 100
+        });
+        return;
+      }
+
+      // Tipo 2: Match por sufixo (4+ dígitos do final)
+      if (termo.length >= 4 && loteUp.endsWith(termo)) {
+        matches.push({
+          lote,
+          saldo,
+          produto,
+          tipo: 'sufixo',
+          prioridade: 80 - (loteUp.length - termo.length) // Penaliza lotes com prefixo muito grande
+        });
+        return;
+      }
+
+      // Tipo 3: Match parcial (contém em qualquer lugar)
+      // Apenas se o termo tiver 6+ caracteres (para evitar muitas correspondências)
+      if (termo.length >= 6 && loteUp.includes(termo)) {
+        matches.push({
+          lote,
+          saldo,
+          produto,
+          tipo: 'parcial',
+          prioridade: 50
+        });
+      }
+    });
+  });
+
+  // Ordenar por prioridade (matches exatos primeiro, depois sufixo, depois parcial)
+  matches.sort((a, b) => {
+    if (b.prioridade !== a.prioridade) {
+      return b.prioridade - a.prioridade;
+    }
+    // Se mesma prioridade, ordenar por saldo decrescente
+    return b.saldo - a.saldo;
+  });
+
+  return matches;
+}
+
+// Validar se um lote está disponível para carregamento
+function validarLoteDisponivel(lote, saldo, lotesMap) {
+  if (!lote) return false;
+
+  const bloqueados = window.lotesBloquedosMap || {};
+
+  // Verificar se está bloqueado
+  if (bloqueados[lote]) {
+    return { disponivel: false, motivo: 'Lote bloqueado (Análise, Amostra, Aguardando ou Reprovado)' };
+  }
+
+  // Verificar se tem saldo
+  if (!saldo || saldo <= 0) {
+    return { disponivel: false, motivo: 'Saldo insuficiente para este lote' };
+  }
+
+  return { disponivel: true, motivo: null };
+}
+
+// ==========================================
 // MÓDULO: MOTOR INTELIGENTE DE STATUS DE CAMINHÕES
 // ==========================================
 const truckStatusManager = {
@@ -3246,7 +3340,14 @@ const uiBuilder = {
             <select id="selProd_${i}" onchange="uiBuilder.onProdChange(${i})"><option value="">Selecione...</option></select>
           </div>
           <div class="grid-cell" data-label="Carregado (t)"><input type="number" id="inpQtd_${i}" step="0.001" min="0" oninput="uiBuilder.recalcularLinhas(${i})" placeholder="Ex: 15.000"></div>
-          <div class="grid-cell" data-label="Lote Utilizado (Saldo)"><select id="selLote_${i}" onchange="uiBuilder.onLoteChange(${i})"><option value="">Lote...</option></select><div id="lblSaldo_${i}" class="saldo-lbl"></div></div>
+          <div class="grid-cell" data-label="Lote Utilizado (Saldo)">
+            <input type="text" id="selLote_${i}" list="lstLote_${i}" autocomplete="off"
+                   placeholder="Selecione ou busque (4 últimos dígitos)..."
+                   oninput="uiBuilder.onLoteChange(${i})"
+                   onchange="uiBuilder.onLoteChange(${i})">
+            <datalist id="lstLote_${i}"></datalist>
+            <div id="lblSaldo_${i}" class="saldo-lbl"></div>
+          </div>
           <div class="grid-cell" data-label="Avaria (t)"><input type="number" id="inpPerda_${i}" step="0.001" min="0" placeholder="Ex: 0.150"></div>
           <div class="grid-cell" data-label="Motivo da Avaria"><select id="selMotivo_${i}"><option value="">Motivo...</option><option value="Rasgo na embalagem">Rasgo na embalagem</option><option value="Material de má qualidade">Material de má qualidade</option><option value="Avaria no transporte">Avaria no transporte</option></select></div>
         </div>`);
@@ -3486,7 +3587,13 @@ const uiBuilder = {
       const sel = document.getElementById(`selProd_${i}`);
       if(sel) { sel.innerHTML = '<option value="">Selecione...</option>'; sel.dataset.sugQtd = ''; }
       document.getElementById(`inpQtd_${i}`).value = '';
-      document.getElementById(`selLote_${i}`).innerHTML = '<option value="">Lote...</option>';
+      // ATUALIZADO: selLote agora é input, não select
+      const loteInput = document.getElementById(`selLote_${i}`);
+      if(loteInput) {
+        loteInput.value = '';
+        loteInput.style.borderColor = '';
+        loteInput.dataset.lote = '';
+      }
       document.getElementById(`lblSaldo_${i}`).innerText = '';
       document.getElementById(`inpPerda_${i}`).value = '';
       document.getElementById(`selMotivo_${i}`).value = '';
@@ -3742,31 +3849,49 @@ const uiBuilder = {
     const sel = document.getElementById(`selProd_${index}`);
     const prodDesc = sel.value;
     const qtdField = document.getElementById(`inpQtd_${index}`);
-    const loteSelect = document.getElementById(`selLote_${index}`);
+    const loteInput = document.getElementById(`selLote_${index}`);
+    const datalist = document.getElementById(`lstLote_${index}`);
     const bloqueados = window.lotesBloquedosMap || {}; // Mapa de lotes bloqueados
 
-    loteSelect.innerHTML = '<option value="">Lote...</option>';
+    // Limpar campo e datalist
+    loteInput.value = '';
+    loteInput.style.borderColor = '';
+    if (datalist) datalist.innerHTML = '';
     qtdField.value = '';
 
     if(prodDesc) {
       const prodKey = normalizeName(prodDesc);
       const lotesObj = this.lotesMap[prodKey];
       if (lotesObj && Object.keys(lotesObj).length > 0) {
-        // FILTRO: Remove lotes bloqueados antes de exibir no dropdown
+        // FILTRO: Remove lotes bloqueados antes de exibir no datalist
         const lotesValidos = Object.keys(lotesObj).filter(l => !bloqueados[l]);
         if (lotesValidos.length > 0) {
-          loteSelect.innerHTML = '<option value="">Selecione o lote...</option>' + lotesValidos.map(l => `<option value="${escapeHTML(l)}" data-saldo="${lotesObj[l]}">${escapeHTML(l)}</option>`).join('');
-          if(lotesValidos.length === 1) { loteSelect.selectedIndex = 1; this.onLoteChange(index); }
+          // Popular datalist com opções válidas
+          if (datalist) {
+            datalist.innerHTML = lotesValidos
+              .map(l => `<option value="${escapeHTML(l)}" data-saldo="${lotesObj[l]}">`)
+              .join('');
+          }
+          // Se apenas 1 lote válido, auto-preencher
+          if(lotesValidos.length === 1) {
+            loteInput.value = lotesValidos[0];
+            loteInput.dataset.lote = lotesValidos[0];
+            this.onLoteChange(index);
+          }
         } else {
-          loteSelect.innerHTML = '<option value="S/ Lote">Sem Lote Disponível</option>';
+          loteInput.placeholder = 'Sem lotes disponíveis neste produto';
+          loteInput.disabled = true;
         }
       } else {
-        loteSelect.innerHTML = '<option value="S/ Lote">Sem Lote no Estoque</option>';
+        loteInput.placeholder = 'Sem lotes neste estoque';
+        loteInput.disabled = true;
       }
       const valQtd = typeof sugQtd === 'number' ? sugQtd : Number(sel.dataset.sugQtd || 0);
       if (valQtd > 0) qtdField.value = formatTons(valQtd);
       this.recalcularLinhas(index);
     } else {
+      loteInput.disabled = false;
+      loteInput.placeholder = 'Selecione um produto primeiro';
       const lbl = document.getElementById(`lblDestino_${index}`);
       if(lbl) { lbl.innerText = ''; lbl.style.display = 'none'; }
       const row = document.getElementById(`gridRow_${index}`);
@@ -3775,11 +3900,59 @@ const uiBuilder = {
     }
   },
 
+  // Busca inteligente de lotes com suporte a 4 últimos dígitos
+  // Acionado ao digitar no campo de lote
   onLoteChange(index) {
-    const loteSelect = document.getElementById(`selLote_${index}`); 
-    const lblSaldo = document.getElementById(`lblSaldo_${index}`); 
-    const opt = loteSelect.options[loteSelect.selectedIndex];
-    lblSaldo.innerText = opt && opt.dataset.saldo ? `Saldo: ${formatTons(opt.dataset.saldo)}t` : '';
+    const loteInput = document.getElementById(`selLote_${index}`);
+    const lblSaldo = document.getElementById(`lblSaldo_${index}`);
+    const prodSel = document.getElementById(`selProd_${index}`);
+
+    const val = (loteInput.value || '').trim();
+    const lotesMap = this.lotesMap || {};
+
+    if (!val) {
+      loteInput.style.borderColor = '';
+      loteInput.dataset.lote = '';
+      lblSaldo.innerText = '';
+      this.recalcularLinhas(index);
+      return;
+    }
+
+    // BUSCA INTELIGENTE: Usar função centralizada para buscar por final
+    const produtoFiltro = prodSel.value || null; // Se há produto, filtrar por ele
+    const matches = buscarLotesPorFinal(lotesMap, val, produtoFiltro, true);
+
+    if (matches.length === 0) {
+      // Nenhum lote encontrado
+      loteInput.style.borderColor = val.length >= 3 ? 'var(--danger)' : '';
+      lblSaldo.innerText = val.length >= 3 ? '❌ Lote não encontrado ou indisponível' : '';
+      loteInput.dataset.lote = '';
+    } else if (matches.length === 1) {
+      // Exatamente 1 lote encontrado - preencher automaticamente
+      const best = matches[0];
+      loteInput.value = best.lote;
+      loteInput.dataset.lote = best.lote;
+      loteInput.style.borderColor = 'var(--success)';
+      lblSaldo.innerText = `✓ Saldo: ${formatTons(best.saldo)} t`;
+
+      // Se há filtro de produto e a busca retornou outro produto, atualizar
+      if (prodSel.value !== best.produto) {
+        prodSel.value = best.produto;
+        this.onProdChange(index);
+      }
+    } else {
+      // Múltiplos lotes encontrados - informar ao usuário
+      loteInput.style.borderColor = 'var(--warning)';
+      lblSaldo.innerText = `⚠️ ${matches.length} lotes encontrados — seja mais específico`;
+      loteInput.dataset.lote = '';
+
+      // Se produto ainda não foi selecionado, sugerir o primeiro match
+      if (!prodSel.value && matches[0]) {
+        const suggestion = matches[0];
+        lblSaldo.innerText += ` (sugestão: ${suggestion.lote} - saldo ${formatTons(suggestion.saldo)}t)`;
+      }
+    }
+
     this.recalcularLinhas(index);
   },
 
@@ -3788,31 +3961,38 @@ const uiBuilder = {
   recalcularLinhas(changedIndex) {
     const somaQtdPorProd = {}; const somaUsoPorLote = {};
     for (let i = 1; i <= 10; i++) {
-      const p = (document.getElementById(`selProd_${i}`) || {}).value || ''; 
-      const q = this._round3((document.getElementById(`inpQtd_${i}`) || {}).value); 
+      const p = (document.getElementById(`selProd_${i}`) || {}).value || '';
+      const q = this._round3((document.getElementById(`inpQtd_${i}`) || {}).value);
       const lSel = document.getElementById(`selLote_${i}`); const l = lSel ? lSel.value : '';
       if (p && q > 0) somaQtdPorProd[p] = this._round3((somaQtdPorProd[p] || 0) + q);
-      if (l && l !== 'S/ Lote' && l !== '' && q > 0) { 
-        const key = `${p}||${l}`; somaUsoPorLote[key] = this._round3((somaUsoPorLote[key] || 0) + q); 
+      if (l && l !== 'S/ Lote' && l !== '' && q > 0) {
+        const key = `${p}||${l}`; somaUsoPorLote[key] = this._round3((somaUsoPorLote[key] || 0) + q);
       }
     }
     for (let i = 1; i <= 10; i++) {
-      const p = (document.getElementById(`selProd_${i}`) || {}).value || ''; 
-      const qtdField = document.getElementById(`inpQtd_${i}`); 
+      const p = (document.getElementById(`selProd_${i}`) || {}).value || '';
+      const qtdField = document.getElementById(`inpQtd_${i}`);
       const lSel = document.getElementById(`selLote_${i}`); const lblSaldo = document.getElementById(`lblSaldo_${i}`);
       if (!qtdField) continue;
       if (lSel && lblSaldo) {
         const l = lSel.value;
         if (l && l !== 'S/ Lote' && l !== '') {
-          const opt = lSel.options[lSel.selectedIndex]; const sOrig = opt ? this._round3(Number(opt.dataset.saldo) || 0) : 0;
-          const qtdLinha = this._round3(Number(qtdField.value) || 0); const usoOutras = this._round3((somaUsoPorLote[`${p}||${l}`] || 0) - qtdLinha); 
+          // ATUALIZADO: lSel agora é input, não select. Buscar saldo do lotesMap
+          let sOrig = 0;
+          const prodKey = normalizeName(p);
+          if (this.lotesMap[prodKey] && this.lotesMap[prodKey][l]) {
+            sOrig = this._round3(Number(this.lotesMap[prodKey][l]) || 0);
+          }
+
+          const qtdLinha = this._round3(Number(qtdField.value) || 0);
+          const usoOutras = this._round3((somaUsoPorLote[`${p}||${l}`] || 0) - qtdLinha);
           const sReal = this._round3(sOrig - usoOutras);
-          lblSaldo.innerText = `Disponível: ${formatTons(Math.max(0, sReal))} t`; 
+          lblSaldo.innerText = `Disponível: ${formatTons(Math.max(0, sReal))} t`;
           qtdField.max = formatTons(Math.max(0, sReal));
         }
       }
     }
-    this.updateGridVisibility(); 
+    this.updateGridVisibility();
   },
 
   setFatalError(show, isInfo = false, customTitle = null, customDesc = null) {
@@ -4256,9 +4436,11 @@ const appController = {
 
     let hasMaterial = false;
     for(let i=1; i<=10; i++) {
-      const p = document.getElementById(`selProd_${i}`).value; 
+      const p = document.getElementById(`selProd_${i}`).value;
       const q = parseBRNumber(document.getElementById(`inpQtd_${i}`).value);
-      const l = document.getElementById(`selLote_${i}`)?.value || 'S/ Lote';
+      // ATUALIZADO: Preferir dataset.lote (confirmado) se existir, senão usar value
+      const loteInput = document.getElementById(`selLote_${i}`);
+      const l = (loteInput?.dataset?.lote || loteInput?.value || '').trim() || 'S/ Lote';
       const qPerda = parseBRNumber(document.getElementById(`inpPerda_${i}`).value); 
       const mPerda = document.getElementById(`selMotivo_${i}`).value;
       if (q < 0 || qPerda < 0) return alert(`⛔ Valores negativos não permitidos (Linha ${i}).`);
