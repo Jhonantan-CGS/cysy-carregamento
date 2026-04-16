@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Fundo full-bleed para maskable (sem rx — o SO aplica a máscara) -->
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%"   stop-color="#1E40AF"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="leaf1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%"   stop-color="#6EE7B7"/>
+      <stop offset="50%"  stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="leaf2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%"   stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#065F46"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0%" y1="0%" x2="60%" y2="60%">
+      <stop offset="0%"   stop-color="#ffffff" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="stem" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%"   stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#065F46"/>
+    </linearGradient>
+    <filter id="drop">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#047857" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- Fundo full-bleed (sem bordas arredondadas — o launcher aplica o shape) -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+
+  <!-- Conteúdo centralizado dentro da safe zone (~60% central = 102px a 410px) -->
+  <g transform="translate(26, 20) scale(0.9)">
+    <ellipse cx="256" cy="448" rx="80" ry="14" fill="#000" opacity="0.15"/>
+    <path d="M256 435 C256 435 242 368 214 308" stroke="#34D399" stroke-width="16"
+          stroke-linecap="round" fill="none"/>
+    <path d="M214 308 C154 218 124 88 256 68 C388 88 358 222 256 286 C242 300 214 308 214 308Z"
+          fill="url(#leaf1)" filter="url(#drop)"/>
+    <path d="M214 308 C232 248 244 158 256 76"
+          stroke="#065F46" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.5"/>
+    <path d="M237 234 C200 212 174 205 158 196" stroke="#065F46" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.4"/>
+    <path d="M245 186 C212 168 188 160 172 152" stroke="#065F46" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.35"/>
+    <path d="M214 308 C154 218 124 88 256 68 C388 88 358 222 256 286 C242 300 214 308 214 308Z"
+          fill="url(#shine)"/>
+    <path d="M256 346 C308 302 382 292 386 238 C328 232 258 278 256 346Z"
+          fill="url(#leaf2)" opacity="0.9" filter="url(#drop)"/>
+    <path d="M256 346 C308 302 382 292 386 238 C328 232 258 278 256 346Z"
+          fill="url(#shine)" opacity="0.6"/>
+  </g>
+</svg>
