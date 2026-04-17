@@ -1,0 +1,39 @@
+# Sistema PWA - Cysy Fertilizantes
+# Ignorar arquivos de configuração local e metadados
+
+# Meta pastas e arquivos de sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Pastas de configurações e ambiente
+.env
+.env.local
+.env.*.local
+
+# Pastas de desenvolvimento
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Pastas de módulos node (se houver)
+node_modules/
+
+# Pastas de cache e temporários
+tmp/
+temp/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Pasta do Claude AI (metadados)
+.claude/
+
+# Pastas de worktrees do git (se houver)
+.git/worktrees/
+
+# Arquivos de documentação grandes que não precisam estar no repo
+# (Manter apenas os essenciais)

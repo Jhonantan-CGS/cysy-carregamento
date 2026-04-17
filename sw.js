@@ -4,7 +4,7 @@
 // Melhorias: timeouts, melhor tratamento de erro, versionamento robusto
 // ============================================================
 
-const CACHE_VERSION = 'cysy-v3-prod';
+const CACHE_VERSION = 'cysy-v4-prod';
 const CACHE_STATIC = `${CACHE_VERSION}-static`;
 const CACHE_RUNTIME = `${CACHE_VERSION}-runtime`;
 const APP_CACHE_PREFIX = 'cysy-';
@@ -95,6 +95,7 @@ self.addEventListener('activate', (event) => {
   swLog('Activate iniciado', 'info');
   event.waitUntil(
     Promise.all([
+      self.registration.navigationPreload?.enable().catch(() => {}),
       removeLegacyCaches().catch(err => {
         swLog(`Erro ao remover caches legados: ${err.message}`, 'warn');
         return 0;
@@ -136,6 +137,8 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith((async () => {
     try {
+      const preloadResponse = event.request.mode === 'navigate' ? await event.preloadResponse : null;
+      if (preloadResponse) return preloadResponse;
       const timeout = new Promise((_, reject) =>
         setTimeout(() => reject(new Error('Fetch timeout')), 10000)
       );

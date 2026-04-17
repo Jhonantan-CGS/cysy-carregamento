@@ -41,6 +41,7 @@
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  button, input, select, textarea, .header-brand, .header-actions, .carga-cliente, .grid-cell, .section-header, .check-card { min-width: 0; }
   html { scroll-behavior: smooth; font-size: 16px; height: 100%; }
   body {
     background-color: var(--bg-app);
@@ -240,6 +241,16 @@
   /* ==========================================
      RESPONSIVIDADE MÁXIMA - iPHONE RETRATO (390px)
   ========================================== */
+  @media (max-width: 1024px) {
+    body { padding-top: 170px; }
+    .header-top { padding: 14px 18px; }
+    .container { padding: 0 18px; }
+    .section { padding: 24px 20px; }
+    .grid-form { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+    .identity-modal-grid { grid-template-columns: 1fr; }
+    .produto-row { grid-template-columns: minmax(0, 1fr) auto; }
+  }
+
   @media (max-width: 768px) {
     body { padding-top: 180px; }
     .header-top { flex-direction: column; align-items: flex-start; }
@@ -275,6 +286,31 @@
     .identity-modal-head h2 { font-size: 24px; }
     .identity-modal form { padding: 20px; }
     .identity-modal-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 640px) {
+    body { padding-top: 210px; padding-bottom: max(96px, env(safe-area-inset-bottom) + 96px); }
+    .brand-text h1 { font-size: 18px; }
+    .global-timestamp { font-size: 10px; }
+    .header-actions { gap: 8px; }
+    .header-actions button { flex: 1 1 100%; }
+    .tab-btn { font-size: 12px; padding: 14px 12px; }
+    .container { padding: 0 12px; gap: 16px; }
+    .section { padding: 18px 14px; }
+    .section-header { flex-direction: column; align-items: flex-start; margin-bottom: 18px; }
+    .grid-form, .grid-check { grid-template-columns: 1fr; gap: 14px; }
+    .check-card { flex-direction: column; align-items: flex-start; }
+    .check-options { width: 100%; }
+    .check-opt { flex: 1; min-width: 0; }
+    .identity-modal { width: 100%; max-height: 92dvh; border-radius: 18px; }
+    .identity-modal-head { padding: 22px 18px 0; }
+    .identity-modal form { padding: 18px; }
+    .identity-modal-head h2 { font-size: 22px; }
+    .carga-cards-grid { padding: 14px 0 18px; }
+    .carga-card-header, .carga-card-body, .carga-card-footer { padding-left: 14px; padding-right: 14px; }
+    .carga-placa { width: 100%; justify-content: center; letter-spacing: 1px; }
+    .btn-status-manual { width: 100%; }
+    input, select, textarea { font-size: 16px; }
   }
 
   /* ==========================================
@@ -329,7 +365,7 @@
       <div class="identity-modal-head">
         <span class="identity-kicker">Identificação obrigatória</span>
         <h2 id="userIdentityTitle">Antes de continuar, identifique o usuário</h2>
-        <p id="userIdentityDesc">Seu nome será usado automaticamente em checklists, registros, fila offline e envios do sistema.</p>
+        <p id="userIdentityDesc">Seu nome será usado automaticamente em checklists e registros do sistema.</p>
       </div>
       <form id="userIdentityForm" novalidate>
         <div class="identity-modal-grid">
@@ -414,7 +450,6 @@
       <div class="tab-btn active" onclick="uiBuilder.switchTab(event, 'op')">📋 Operação e Checklist</div>
       <div class="tab-btn" onclick="uiBuilder.switchTab(event, 'perdas')">📉 Baixa de Perdas</div>
       <div class="tab-btn" onclick="uiBuilder.switchTab(event, 'dash')">📊 Painel Executivo</div>
-      <div class="tab-btn" onclick="uiBuilder.switchTab(event, 'fila')">📤 Fila de Envios <span id="filaBadgeCount" style="display:none; background:var(--danger); color:white; font-size:10px; font-weight:800; padding:2px 7px; border-radius:10px; margin-left:4px; vertical-align:middle;">0</span></div>
     </div>
   </header>
 
@@ -622,21 +657,6 @@
       </section>
     </div>
 
-    <div id="tab-fila" class="tab-content">
-      <section class="section anim-slide-up" style="animation-delay: 0.1s;">
-        <div class="section-header">
-          <h2><span>📤</span> Fila de Envios Pendentes</h2>
-          <button onclick="queueManager.render()" style="background:var(--bg-input); border:1px solid var(--border); color:var(--text-muted); font-size:12px; min-height:36px; padding:0 14px; border-radius:var(--radius); font-family:'Montserrat',sans-serif; font-weight:700; cursor:pointer;">🔄 Atualizar lista</button>
-        </div>
-        <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; margin-bottom:20px; font-size:13px; color:var(--text-muted); line-height:1.6;">
-          ℹ️ Registros enviados enquanto <strong>offline</strong> ficam salvos aqui e são sincronizados automaticamente ao retornar a conexão. Você também pode <strong>reenviar manualmente</strong> ou <strong>remover</strong> um item da fila.
-        </div>
-        <div id="filaContainer">
-          <div class="empty-state"><span>⏳</span><p>Carregando fila...</p></div>
-        </div>
-      </section>
-    </div>
-
   </div>
 
   <footer>
@@ -725,6 +745,12 @@ const parseBRNumber = (str) => {
     return parseFloat(s) || 0;
 };
 
+const nowMs = () => (window.performance && typeof performance.now === 'function') ? performance.now() : Date.now();
+const logPerf = (label, startedAt, extra = '') => {
+  const elapsed = Math.max(0, nowMs() - startedAt);
+  debugEngine.log(`[PERF] ${label}: ${elapsed.toFixed(1)}ms${extra ? ` | ${extra}` : ''}`, elapsed > 700 ? 'warn' : 'info');
+  return elapsed;
+};
 const normalizeName = (s) => String(s || '').toUpperCase().replace(/\s+/g, ' ').trim();
 // Normalização única para placa: remove separadores, espaços e força caixa alta.
 const normalizePlaca = (placa) => String(placa || '').toUpperCase().replace(/[\s-]+/g, '').replace(/[^A-Z0-9]/g, '').trim();
@@ -789,8 +815,82 @@ function buscarLotesPorFinal(lotesMap, valorDigitado, produtoFiltro = null, resp
   const termo = String(valorDigitado || '').trim().toUpperCase();
   const matches = [];
   const bloqueados = respeitarBloqueados ? (window.lotesBloquedosMap || {}) : {};
+  const loteCache = window.__loteSearchCache || null;
+  const startedAt = nowMs();
 
   if (!termo) return matches;
+
+  const sortMatches = () => {
+    matches.sort((a, b) => {
+      if (b.prioridade !== a.prioridade) return b.prioridade - a.prioridade;
+      return b.saldo - a.saldo;
+    });
+    return matches;
+  };
+
+  const pushMatchFromEntry = (entry) => {
+    if (!entry) return;
+    const produto = entry.produto;
+    const lote = entry.lote;
+    const saldo = entry.saldo;
+    const loteUp = entry.loteUpper || String(lote || '').toUpperCase();
+
+    if (bloqueados[lote]) return;
+
+    if (loteUp === termo) {
+      matches.push({ lote, saldo, produto, tipo: 'exato', prioridade: 100 });
+      return;
+    }
+
+    if (termo.length >= 4 && loteUp.endsWith(termo)) {
+      matches.push({
+        lote,
+        saldo,
+        produto,
+        tipo: 'sufixo',
+        prioridade: 80 - (loteUp.length - termo.length)
+      });
+      return;
+    }
+
+    if (termo.length >= 6 && loteUp.includes(termo)) {
+      matches.push({ lote, saldo, produto, tipo: 'parcial', prioridade: 50 });
+    }
+  };
+
+  if (loteCache && respeitarBloqueados) {
+    const prodKey = produtoFiltro ? normalizeName(produtoFiltro) : '';
+    const exactMatches = loteCache.byLote?.get(termo) || [];
+    let entries = exactMatches;
+
+    if (entries.length === 0 && termo.length >= 4) {
+      entries = loteCache.byFinal4?.get(termo.slice(-4)) || [];
+    }
+
+    if (entries.length === 0) {
+      entries = prodKey ? (loteCache.byProduto?.get(prodKey) || []) : (loteCache.all || []);
+    }
+
+    if (prodKey && entries.length > 0) {
+      entries = entries.filter((entry) => entry.produtoNorm === prodKey);
+    }
+
+    entries.forEach(pushMatchFromEntry);
+
+    if (matches.length === 0 && termo.length >= 6) {
+      const fallbackEntries = prodKey ? (loteCache.byProduto?.get(prodKey) || []) : (loteCache.all || []);
+      fallbackEntries.forEach((entry) => {
+        if (matches.some((match) => match.lote === entry.lote && match.produto === entry.produto)) return;
+        pushMatchFromEntry(entry);
+      });
+    }
+
+    perfTracker.count('lotSearches');
+    perfTracker.count('lotSearchCacheHits');
+    perfTracker.count('queriesAvoided');
+    if (termo.length >= 4) logPerf('[LOTES] Busca por lote', startedAt, `${matches.length} match(es)`);
+    return sortMatches();
+  }
 
   // Iterar sobre todos os produtos (ou apenas o filtro, se especificado)
   Object.entries(lotesMap || {}).forEach(([produto, lotes]) => {
@@ -843,16 +943,9 @@ function buscarLotesPorFinal(lotesMap, valorDigitado, produtoFiltro = null, resp
     });
   });
 
-  // Ordenar por prioridade (matches exatos primeiro, depois sufixo, depois parcial)
-  matches.sort((a, b) => {
-    if (b.prioridade !== a.prioridade) {
-      return b.prioridade - a.prioridade;
-    }
-    // Se mesma prioridade, ordenar por saldo decrescente
-    return b.saldo - a.saldo;
-  });
-
-  return matches;
+  perfTracker.count('lotSearches');
+  if (termo.length >= 4) logPerf('[LOTES] Busca por lote (fallback)', startedAt, `${matches.length} match(es)`);
+  return sortMatches();
 }
 
 // Validar se um lote está disponível para carregamento
@@ -879,6 +972,7 @@ function validarLoteDisponivel(lote, saldo, lotesMap) {
 // ==========================================
 const truckStatusManager = {
     manualConfirmations: new Set(),
+    manualVersion: 0,
 
     calcularTempoCarregamento(quantidadeToneladas, isPaletizado) {
         const minutosBase = quantidadeToneladas * 120; 
@@ -899,21 +993,13 @@ const truckStatusManager = {
     },
 
     verificarSeJaCarregouPlanilha(placa) {
-        const hoje = new Date();
-        const dia = String(hoje.getDate()).padStart(2, '0');
-        const mes = String(hoje.getMonth() + 1).padStart(2, '0');
-        const ano = hoje.getFullYear();
-        const dataAtualRegex = new RegExp(`\\b${dia}/${mes}/${ano}\\b`);
         const p = normalizePlaca(placa);
 
-        if(!uiBuilder.historicoCargas || uiBuilder.historicoCargas.length === 0) return false;
+        const todayRows = uiBuilder._getHistoricoRowsToday();
+        if(!todayRows || todayRows.length === 0) return false;
         
-        for (let row of uiBuilder.historicoCargas) {
-            if (!row) continue;
-            const raw = row.join(' ');
-            const rowStr = normalizeName(raw);
-            const rowPlaca = normalizePlaca(raw);
-            if (dataAtualRegex.test(rowStr) && rowPlaca.includes(p)) {
+        for (const row of todayRows) {
+            if (row.rowPlacaNorm.includes(p)) {
                 return true;
             }
         }
@@ -949,6 +1035,7 @@ const truckStatusManager = {
 
     confirmarCarregamentoManual(placa) {
         this.manualConfirmations.add(placa);
+        this.manualVersion += 1;
         if (appController.lastParsedData) {
             dashboardEngine.renderExecTable(appController.lastParsedData, appController.currentPendingPlacas || []);
         }
@@ -1235,6 +1322,7 @@ const checklistGuardManager = {
   inactivityTimer: null,
   lockHeartbeatMs: 30000,
   lockTtlMs: config.runtime.editLockTtlMs,
+  remoteHeartbeatEnabled: false,
   currentLock: null,
   lastActivityAt: Date.now(),
   registeredActivityListeners: false,
@@ -1296,7 +1384,18 @@ const checklistGuardManager = {
     const lockId = this._lockKey(placa, dataOperacao, tipoChecklist);
     const now = Date.now();
 
+    if (this.currentLock && this.currentLock.lockId === lockId && this.currentLock.expiresAt > now) {
+      this._touchActivity();
+      return { locked: true, reused: true, lock: this.currentLock };
+    }
+
     const existing = this._readJson(this.storageKeys.editLock, null);
+    if (existing && existing.lockId === lockId && existing.expiresAt > now && existing.tabId === this.tabId) {
+      this.currentLock = existing;
+      this._touchActivity();
+      this._startLockMaintenance();
+      return { locked: true, reused: true, lock: existing };
+    }
     if (existing && existing.lockId === lockId && existing.expiresAt > now && existing.tabId !== this.tabId) {
       return {
         locked: false,
@@ -1349,7 +1448,7 @@ const checklistGuardManager = {
       this.currentLock.expiresAt = Date.now() + this.lockTtlMs;
       this.currentLock.status = this.checklistStatus.EM_EDICAO;
       this._writeJson(this.storageKeys.editLock, this.currentLock);
-      if (navigator.onLine) {
+      if (navigator.onLine && this.remoteHeartbeatEnabled) {
         await apiService.lockChecklistPorPlaca(this.currentLock, { heartbeat: true }).catch(() => {});
       }
     }, this.lockHeartbeatMs);
@@ -1373,7 +1472,7 @@ const checklistGuardManager = {
     if (shouldClearLocal) localStorage.removeItem(this.storageKeys.editLock);
     this.currentLock = null;
 
-    if (navigator.onLine && shouldClearLocal) {
+    if (navigator.onLine && shouldClearLocal && !options.silent) {
       await apiService.unlockChecklistPorPlaca({ ...lock, status }).catch(() => {});
     }
     if (!options.silent) debugEngine.log(`[GUARD] Lock liberado para placa ${placa || 'N/A'}.`, 'info');
@@ -1389,6 +1488,9 @@ const checklistGuardManager = {
       tipoChecklist: 'OPERACAO',
       dataOperacao: dateStampBR()
     });
+    if (lockResult.reused) {
+      return { ok: true, ...lockResult };
+    }
     if (!lockResult.locked) {
       const msg = `${lockResult.reason || 'Checklist bloqueado'}\n\nUsuário: ${lockResult.lockedBy || 'N/I'}\nData/Hora: ${formatDateTimeBR(lockResult.lockedAt || Date.now())}\nStatus: ${lockResult.status || this.checklistStatus.EM_EDICAO}`;
       alert(msg);
@@ -1420,55 +1522,14 @@ const checklistGuardManager = {
       return {
         duplicated: true,
         reason: 'Hash idêntico enviado recentemente para a mesma placa.',
-        source: 'hash-local',
+source: 'hash-local',
         lockedBy: localRecentHash.usuarioNomeCompleto || 'Não identificado',
         occurredAt: localRecentHash.timestamp,
         status: localRecentHash.status || this.checklistStatus.SINCRONIZADO
       };
     }
 
-    const pendingByPlate = await dbManager.getPendingOperacaoByPlacaDataTipo(placa, dataOperacao, tipoChecklist).catch(() => []);
-    if ((pendingByPlate || []).length > 0) {
-      const first = pendingByPlate[0];
-      return {
-        duplicated: true,
-        reason: 'Já existe checklist pendente na fila offline para esta placa e data.',
-        source: 'offline-queue',
-        lockedBy: first?.payload?.usuarioNomeCompleto || 'Operador local',
-        occurredAt: first?.timestamp || Date.now(),
-        status: first?.payload?.statusChecklist || this.checklistStatus.EM_ENVIO
-      };
-    }
-
-    const pendingByHash = await dbManager.getPendingByHash(hashChecklist).catch(() => []);
-    if ((pendingByHash || []).length > 0) {
-      const first = pendingByHash[0];
-      return {
-        duplicated: true,
-        reason: 'Hash idêntico já está aguardando sincronização na fila local.',
-        source: 'offline-hash',
-        lockedBy: first?.payload?.usuarioNomeCompleto || 'Operador local',
-        occurredAt: first?.timestamp || Date.now(),
-        status: first?.payload?.statusChecklist || this.checklistStatus.EM_ENVIO
-      };
-    }
-
-    const backendCheck = navigator.onLine
-      ? await apiService.verificarDuplicidadeChecklist({ placaNormalizada: placa, dataOperacao, tipoChecklist, hashChecklist }).catch(() => ({ supported: false, duplicated: false }))
-      : { supported: false, duplicated: false };
-
-    if (backendCheck?.supported && backendCheck?.duplicated) {
-      return {
-        duplicated: true,
-        reason: backendCheck.message || 'Checklist duplicado detectado no backend.',
-        source: 'backend',
-        lockedBy: backendCheck.usuarioNomeCompleto || backendCheck.lockedBy || 'Outro operador',
-        occurredAt: backendCheck.dataHora || Date.now(),
-        status: backendCheck.status || this.checklistStatus.FINALIZADO
-      };
-    }
-
-    return { duplicated: false, source: backendCheck?.supported ? 'backend-confirmed' : 'local-only' };
+    return { duplicated: false, hashChecklist };
   },
   registrarChecklistFinalizado({ placaNormalizada, dataOperacao, tipoChecklist, hashChecklist, usuarioNomeCompleto, status }) {
     this._saveHashRecord({
@@ -1998,7 +2059,6 @@ const cleanupManager = {
           : `Nenhum resíduo seguro para remoção foi encontrado. Próxima verificação em ${formatDateTimeBR(report.nextCleanupAtMs)}.`;
         this._toast(msg, tone);
       }
-      if (typeof queueManager !== 'undefined') await queueManager.render();
       if (typeof syncManager !== 'undefined') syncManager.updateStatus(navigator.onLine);
       return report;
     } catch (error) {
@@ -2400,77 +2460,30 @@ const userIdentityManager = {
 window.userIdentityManager = userIdentityManager;
 
 // ==========================================
-// MÓDULO: GERENCIADOR DE REDE E SINCRONIZAÇÃO
+// MÓDULO: MONITOR DE CONECTIVIDADE
 // ==========================================
 const syncManager = {
-  isOnline: navigator.onLine, isSyncing: false, queueTimer: null,
+  isOnline: navigator.onLine,
   async init() {
     window.addEventListener('online', () => this.updateStatus(true));
     window.addEventListener('offline', () => this.updateStatus(false));
-    await dbManager.init();
     this.updateStatus(navigator.onLine);
-    if (!this.queueTimer) this.queueTimer = setInterval(() => this.processQueue(), 30000);
   },
   async updateStatus(online) {
     this.isOnline = online;
     debugEngine.updateNetStatus(online);
-    alertManager.notifySystem(online ? 'online' : 'offline', online ? 'Conectividade restabelecida. Reativando sincronizações.' : 'Sem internet. Registros serão mantidos na fila local.').catch(() => {});
-    let count = 0;
-    try { const pending = await dbManager.getAllPending(); count = pending ? pending.length : 0; } catch(e) {}
+    alertManager.notifySystem(online ? 'online' : 'offline', online ? 'Conectado ao servidor.' : 'Sem conexão com a internet.').catch(() => {});
     
     const badge = document.getElementById('netStatusBadge');
     if(!badge) return;
-    if(this.isSyncing) {
-       badge.innerHTML = '🔄 Sincronizando...'; badge.className = 'status-badge syncing';
-    } else if(this.isOnline) {
-       badge.innerHTML = `🟢 ONLINE ${count > 0 ? `| Pendentes: ${count}` : ''}`; badge.className = 'status-badge online';
-       if(count > 0) this.processQueue(); 
+    if(this.isOnline) {
+       badge.innerHTML = '🟢 ONLINE'; badge.className = 'status-badge online';
     } else {
-       badge.innerHTML = `🔴 OFFLINE ${count > 0 ? `| Pendentes: ${count}` : ''}`; badge.className = 'status-badge offline';
+       badge.innerHTML = '🔴 OFFLINE'; badge.className = 'status-badge offline';
     }
   },
-  async processQueue() {
-    if(!this.isOnline || this.isSyncing) return;
-    await userIdentityManager.ensureReady();
-    const pending = await dbManager.getAllPending();
-    if(!pending || pending.length === 0) return;
-
-    this.isSyncing = true; this.updateStatus(true);
-    debugEngine.log(`Iniciando sincronização de ${pending.length} registros pendentes...`, 'info');
-
-    let successCount = 0;
-    for(const item of pending) {
-      try {
-        const payload = await userIdentityManager.attachUserToPayload(item.payload, { preserveExisting: true });
-        const resp = await apiService.sendDataToAppScript(payload);
-        if(resp && resp.success) {
-          if (payload?.placaNormalizada && payload?.hashChecklist) {
-            checklistGuardManager.registrarChecklistFinalizado({
-              placaNormalizada: payload.placaNormalizada,
-              dataOperacao: payload.dataOperacao || dateStampBR(item.timestamp || Date.now()),
-              tipoChecklist: payload.tipoChecklist || 'OPERACAO',
-              hashChecklist: payload.hashChecklist,
-              usuarioNomeCompleto: payload.usuarioNomeCompleto || payload.acompanhamento || 'Operador',
-              status: checklistGuardManager.checklistStatus.SINCRONIZADO
-            });
-          }
-          await dbManager.deletePending(item.id);
-          successCount++;
-          debugEngine.log(`Registro ID ${item.id} sincronizado com sucesso.`, 'success');
-        } else {
-          await dbManager.updatePendingStatus(item.id, 'error', resp.message || 'Resposta inválida do servidor');
-          debugEngine.log(`Erro ao sincronizar ID ${item.id}: ${resp.message}`, 'error');
-        }
-      } catch(e) {
-        await dbManager.updatePendingStatus(item.id, 'error', 'Falha na conexão com o servidor');
-        debugEngine.log(`Falha ao sincronizar registro local ID ${item.id}.`, 'warn');
-      }
-    }
-    this.isSyncing = false;
-    if(successCount > 0) { uiBuilder.updateGlobalUpdateTimestamp(); appController.handleRefresh(); }
-    if (successCount > 0) alertManager.notifySystem('sincronizacao', `${successCount} registro(s) foram sincronizados com sucesso.`).catch(() => {});
-    this.updateStatus(this.isOnline);
-    if(typeof queueManager !== 'undefined') queueManager.render();
+  processQueue() {
+    console.log('[SYNC] Sistema online-only - fila removida');
   }
 };
 
@@ -2480,11 +2493,14 @@ const syncManager = {
 const alertManager = {
   notifiedPlates: new Set(),
   lastSystemNotifyAt: {},
+  checkTimer: null,
   init() {
     if ("Notification" in window && Notification.permission !== "granted" && Notification.permission !== "denied") {
       Notification.requestPermission();
     }
-    setInterval(() => this.checkTimes(), 30000);
+    if (!this.checkTimer) {
+      this.checkTimer = setInterval(() => this.checkTimes(), 30000);
+    }
   },
   checkTimes() {
     const obs = document.getElementById('inpObs')?.value || '';
@@ -3039,10 +3055,139 @@ function extrairHorarioObs(obs) {
     return match ? match[0] : null;
 }
 
+const liveClockManager = {
+  timer: null,
+  initialized: false,
+  lastMinuteKey: '',
+  init() {
+    if (this.initialized) return;
+    this.initialized = true;
+    this.start();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.stop();
+      else this.start(true);
+    });
+    window.addEventListener('focus', () => this.start(true));
+    window.addEventListener('beforeunload', () => this.stop());
+    debugEngine.log('[CLOCK] Relógio em tempo real inicializado.', 'info');
+  },
+  start(force = false) {
+    if (this.timer && !force) return;
+    this.stop();
+    this.tick();
+  },
+  stop() {
+    clearTimeout(this.timer);
+    this.timer = null;
+  },
+  tick() {
+    const now = new Date();
+    uiBuilder.updateTimestamp(false, now);
+
+    const minuteKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${now.getHours()}-${now.getMinutes()}`;
+    if (this.lastMinuteKey !== minuteKey) {
+      this.lastMinuteKey = minuteKey;
+      if (document.getElementById('tab-dash')?.classList.contains('active') && appController.lastParsedData?.length) {
+        requestAnimationFrame(() => dashboardEngine.renderExecTable(appController.lastParsedData, appController.currentPendingPlacas || []));
+      }
+    }
+
+    const nextDelay = Math.max(250, 1000 - now.getMilliseconds() + 12);
+    this.timer = setTimeout(() => this.tick(), nextDelay);
+  }
+};
+
+const perfTracker = {
+  stats: {
+    lotSearches: 0,
+    lotSearchCacheHits: 0,
+    queriesAvoided: 0,
+    rendersSkipped: 0,
+    canceledSelections: 0,
+    canceledLotInputs: 0,
+    snapshotHits: 0,
+    snapshotWrites: 0
+  },
+  count(name, amount = 1) {
+    this.stats[name] = (this.stats[name] || 0) + amount;
+  },
+  log(scope, message, type = 'info') {
+    const text = `[${scope}] ${message}`;
+    if (window.debugEngine && typeof debugEngine.log === 'function') debugEngine.log(text, type);
+    else if (type === 'error') console.error(text);
+    else if (type === 'warn') console.warn(text);
+    else console.log(text);
+  }
+};
+
+const warmSnapshotManager = {
+  storageKey: 'cysy-warm-snapshot-v2',
+  version: 2,
+  ttlMs: 2 * 60 * 1000,
+  maxBytes: 2.5 * 1024 * 1024,
+  memorySnapshot: null,
+  read() {
+    if (this.memorySnapshot && this.isFresh(this.memorySnapshot)) return this.memorySnapshot;
+    try {
+      const raw = localStorage.getItem(this.storageKey);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!this.isFresh(parsed)) return null;
+      this.memorySnapshot = parsed;
+      perfTracker.count('snapshotHits');
+      perfTracker.log('CACHE', `Snapshot local restaurado (${parsed.meta?.records || 0} registros).`);
+      return parsed;
+    } catch (error) {
+      perfTracker.log('CACHE', `Falha ao restaurar snapshot: ${error.message}`, 'warn');
+      return null;
+    }
+  },
+  isFresh(snapshot) {
+    return Boolean(
+      snapshot &&
+      snapshot.version === this.version &&
+      snapshot.createdAt &&
+      (Date.now() - snapshot.createdAt) <= this.ttlMs
+    );
+  },
+  save(snapshot) {
+    if (!snapshot) return false;
+    this.memorySnapshot = snapshot;
+    try {
+      const raw = JSON.stringify(snapshot);
+      if (raw.length > this.maxBytes) {
+        perfTracker.log('CACHE', `Snapshot ignorado por tamanho (${Math.round(raw.length / 1024)} KB).`, 'warn');
+        return false;
+      }
+      localStorage.setItem(this.storageKey, raw);
+      perfTracker.count('snapshotWrites');
+      perfTracker.log('CACHE', `Snapshot persistido (${Math.round(raw.length / 1024)} KB).`);
+      return true;
+    } catch (error) {
+      perfTracker.log('CACHE', `Falha ao persistir snapshot: ${error.message}`, 'warn');
+      return false;
+    }
+  },
+  clear() {
+    this.memorySnapshot = null;
+    try { localStorage.removeItem(this.storageKey); } catch {}
+  }
+};
+
+function extractSearchTokens(value) {
+  return [...new Set(
+    String(value || '')
+      .split(/[\s,.;:/\\\-]+/)
+      .map((token) => token.trim())
+      .filter((token) => token.length >= 3)
+  )];
+}
+
 // ==========================================
 // MÓDULO: UI BUILDER E DASHBOARD
 // ==========================================
 const dashboardEngine = {
+  lastRenderKey: '',
 
   // FILTRO INTELIGENTE PARA IMPEDIR FALSOS POSITIVOS NO CRUZAMENTO DO RNC
   limparNomesGenericos(str) {
@@ -3053,15 +3198,76 @@ const dashboardEngine = {
       return words.join(' ').trim();
   },
 
+  _findRncMatches(group) {
+    const lookup = uiBuilder.rncLookup || {};
+    const prepared = lookup.prepared || [];
+    if (!prepared.length) return [];
+
+    const baseCliente = this.limparNomesGenericos((group.clientesStr || '').toUpperCase());
+    const baseObs = this.limparNomesGenericos((group.obsUnificado || '').toUpperCase());
+    const placaLimpa = String(group.placa || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const candidates = new Set();
+
+    extractSearchTokens(baseCliente).forEach((token) => {
+      (lookup.clientTokens?.get(token) || []).forEach((item) => candidates.add(item));
+    });
+    extractSearchTokens(baseObs).forEach((token) => {
+      (lookup.transportTokens?.get(token) || []).forEach((item) => candidates.add(item));
+    });
+
+    const pool = candidates.size > 0 ? Array.from(candidates) : prepared;
+    const matches = [];
+
+    pool.forEach((rnc) => {
+      const matchC = rnc.clienteBase.length >= 3 && baseCliente.includes(rnc.clienteBase);
+      const matchT = rnc.transportadorBase.length >= 3 && baseObs.includes(rnc.transportadorBase);
+      const matchP = placaLimpa.length >= 7 && (rnc.transportadorNorm.includes(placaLimpa) || rnc.descricaoNorm.includes(placaLimpa));
+
+      const triggers = [];
+      if (matchP) triggers.push('Placa');
+      if (matchC && !matchP) triggers.push('Cliente');
+      if (matchT && !matchP) triggers.push('Transportadora');
+
+      if (triggers.length > 0) {
+        matches.push({
+          data: rnc.data,
+          descricao: rnc.descricao,
+          produto: rnc.produto,
+          acaoImediata: rnc.acaoImediata,
+          trigger: triggers.join(' e ')
+        });
+      }
+    });
+
+    return matches;
+  },
+
   renderExecTable(parsedData, pendingPlacas = []) {
     const container = document.getElementById('tabelaDiariaContainer');
+    if (!container) return;
     if (!parsedData || parsedData.length === 0) { container.innerHTML = `<div class="empty-state"><span>📭</span><p>Nenhum carregamento encontrado para hoje.</p></div>`; return; }
     
     const grupos = {};
     parsedData.forEach(item => { const key = item.placa || 'SEM PLACA'; if (!grupos[key]) grupos[key] = []; grupos[key].push(item); });
     
     const placaAtual = document.getElementById('selPlacaBusca')?.value || '';
+    const minuteKey = liveClockManager.lastMinuteKey || '';
+    const pendingKey = Array.isArray(pendingPlacas) ? pendingPlacas.join('|') : '';
+    const renderKey = [
+      appController.dataRevision || 0,
+      truckStatusManager.manualVersion || 0,
+      placaAtual,
+      minuteKey,
+      pendingKey
+    ].join('::');
 
+    if (this.lastRenderKey === renderKey && container.dataset.renderKey === renderKey) {
+      perfTracker.count('rendersSkipped');
+      return;
+    }
+
+    const startedAt = nowMs();
+    const pendingSet = new Set(pendingPlacas || []);
     let arrayGrupos = Object.entries(grupos).map(([placa, itens]) => {
       const obsSet = [...new Set(itens.map(i => i.obsStr).filter(Boolean))];
       const obsUnificado = obsSet.join(' | ');
@@ -3075,7 +3281,7 @@ const dashboardEngine = {
 
       const isPallet = itens.some(i => String(i.pallet||'').toUpperCase() === 'SIM');
       const totalQtd = itens.reduce((sum, i) => sum + Number(i.qtd||0), 0);
-      const isPendingOffline = pendingPlacas.includes(placa);
+      const isPendingOffline = pendingSet.has(placa);
       
       let statusInteligente = truckStatusManager.definirStatusCaminhao(placa, timeStr, totalQtd, isPallet, isPendingOffline);
       
@@ -3108,44 +3314,7 @@ const dashboardEngine = {
       // =====================================
       // VERIFICAÇÃO INTELIGENTE E PRECISA DE RNC
       // =====================================
-      let rncMatches = [];
-      const upperClientes = clientesStr.toUpperCase();
-      const upperObs = obsUnificado.toUpperCase();
-      const upperPlaca = placa.toUpperCase();
-      
-      const baseCliente = this.limparNomesGenericos(upperClientes);
-      const baseObs = this.limparNomesGenericos(upperObs);
-
-      if (uiBuilder.rncCargas) {
-          uiBuilder.rncCargas.forEach(rnc => {
-              const rncClienteBase = this.limparNomesGenericos(rnc.cliente);
-              const rncTranspBase = this.limparNomesGenericos(rnc.transportador);
-
-              const matchC = rncClienteBase.length >= 3 && baseCliente.includes(rncClienteBase);
-              const matchT = rncTranspBase.length >= 3 && baseObs.includes(rncTranspBase);
-              
-              const placaLimpa = upperPlaca.replace(/[^A-Z0-9]/g, '');
-              const rncTranspLimpa = rnc.transportador.replace(/[^A-Z0-9]/g, '');
-              const rncDescLimpa = rnc.descricao.toUpperCase().replace(/[^A-Z0-9]/g, '');
-              
-              const matchP = placaLimpa.length >= 7 && (rncTranspLimpa.includes(placaLimpa) || rncDescLimpa.includes(placaLimpa));
-              
-              let triggers = [];
-              if (matchP) triggers.push("Placa");
-              if (matchC && !matchP) triggers.push("Cliente");
-              if (matchT && !matchP) triggers.push("Transportadora");
-
-              if (triggers.length > 0) {
-                  rncMatches.push({
-                      data: rnc.data,
-                      descricao: rnc.descricao,
-                      produto: rnc.produto,
-                      acaoImediata: rnc.acaoImediata,
-                      trigger: triggers.join(' e ')
-                  });
-              }
-          });
-      }
+      const rncMatches = this._findRncMatches({ placa, clientesStr, obsUnificado });
 
       let rncHTML = '';
       if (rncMatches.length > 0) {
@@ -3253,6 +3422,9 @@ const dashboardEngine = {
     });
     html += '</div>';
     container.innerHTML = html;
+    container.dataset.renderKey = renderKey;
+    this.lastRenderKey = renderKey;
+    logPerf('[RENDER] Dashboard', startedAt, `${arrayGrupos.length} grupos`);
   },
   
   organizarCardsPainel(arrayGrupos) {
@@ -3285,14 +3457,270 @@ const dashboardEngine = {
 
 const uiBuilder = {
   localDataStore: [], lotesMap: {}, currentProdMap: {}, currentColorMap: {}, historicoCargas: [], rncCargas: [],
-  visibleEmptyRows: 0, 
+  visibleEmptyRows: 0,
+  refs: null,
+  rowRefs: [],
+  dataIndexes: { byPlaca: new Map(), byCliente: new Map(), byProduto: new Map(), placas: [], clientes: [], produtos: [] },
+  historicoLookup: { byDate: new Map() },
+  rncLookup: { prepared: [], clientTokens: new Map(), transportTokens: new Map() },
+  loteSearchCache: { all: [], byProduto: new Map(), byLote: new Map(), byFinal4: new Map(), datalistByProduto: new Map() },
+  recalcFrame: null,
+  pendingRecalcIndex: null,
+  gridVisibilityFrame: null,
+  loteInputTimers: new Map(),
+  loteInputSeq: 0,
+  selectionSeq: 0,
 
-  init() { this.buildChecklistUI(); this.buildUnifiedGrid(); this.updateTimestamp(true); this.updateGlobalUpdateTimestamp(); this.updateGridVisibility(); },
+  init() {
+    this.cacheDomRefs();
+    this.buildChecklistUI();
+    this.buildUnifiedGrid();
+    this.cacheRowRefs();
+    this.updateTimestamp(true);
+    this.updateGlobalUpdateTimestamp();
+    this.scheduleGridVisibilityUpdate();
+    liveClockManager.init();
+  },
+  cacheDomRefs() {
+    if (this.refs) return this.refs;
+    this.refs = {
+      placaSelect: document.getElementById('selPlacaBusca'),
+      clienteSelect: document.getElementById('selClienteBusca'),
+      pedidosContainer: document.getElementById('pedidosContainer'),
+      pedidosGrid: document.getElementById('listaPedidosGrid'),
+      inpPlaca: document.getElementById('inpPlaca'),
+      inpMotorista: document.getElementById('inpMotorista'),
+      inpObs: document.getElementById('inpObs'),
+      inpDataHora: document.getElementById('inpDataHora'),
+      perdaDataHora: document.getElementById('perdaDataHora'),
+      lastUpdateText: document.getElementById('lastUpdateText'),
+      buscaPlacaWrapper: document.getElementById('buscaPlacaWrapper'),
+      buscaClienteWrapper: document.getElementById('buscaClienteWrapper'),
+      btnBuscaPlaca: document.getElementById('btnBuscaPlaca'),
+      btnBuscaCliente: document.getElementById('btnBuscaCliente'),
+      badgeJaCarregou: document.getElementById('badgeJaCarregou')
+    };
+    return this.refs;
+  },
+  cacheRowRefs() {
+    this.rowRefs = [];
+    for (let i = 1; i <= 10; i++) {
+      this.rowRefs.push({
+        index: i,
+        row: document.getElementById(`gridRow_${i}`),
+        selProd: document.getElementById(`selProd_${i}`),
+        inpQtd: document.getElementById(`inpQtd_${i}`),
+        loteInput: document.getElementById(`selLote_${i}`),
+        datalist: document.getElementById(`lstLote_${i}`),
+        lblSaldo: document.getElementById(`lblSaldo_${i}`),
+        inpPerda: document.getElementById(`inpPerda_${i}`),
+        selMotivo: document.getElementById(`selMotivo_${i}`),
+        lblDestino: document.getElementById(`lblDestino_${i}`)
+      });
+    }
+  },
+  buildDataIndexes(parsedData = []) {
+    const byPlaca = new Map();
+    const byCliente = new Map();
+    const byProduto = new Map();
+
+    parsedData.forEach((item) => {
+      if (item?.placa) {
+        if (!byPlaca.has(item.placa)) byPlaca.set(item.placa, []);
+        byPlaca.get(item.placa).push(item);
+      }
+      if (item?.cliente) {
+        if (!byCliente.has(item.cliente)) byCliente.set(item.cliente, []);
+        byCliente.get(item.cliente).push(item);
+      }
+      if (item?.produtoDesc) {
+        if (!byProduto.has(item.produtoDesc)) byProduto.set(item.produtoDesc, []);
+        byProduto.get(item.produtoDesc).push(item);
+      }
+    });
+
+    this.dataIndexes = {
+      byPlaca,
+      byCliente,
+      byProduto,
+      placas: Array.from(byPlaca.keys()).sort(),
+      clientes: Array.from(byCliente.keys()).sort(),
+      produtos: Array.from(byProduto.keys()).sort()
+    };
+  },
+  setRncCargas(rncs = []) {
+    this.rncCargas = rncs || [];
+    const prepared = [];
+    const clientTokens = new Map();
+    const transportTokens = new Map();
+
+    const pushToken = (mapRef, token, rnc) => {
+      if (!mapRef.has(token)) mapRef.set(token, []);
+      mapRef.get(token).push(rnc);
+    };
+
+    this.rncCargas.forEach((rnc) => {
+      const preparedRnc = {
+        ...rnc,
+        clienteBase: dashboardEngine.limparNomesGenericos(String(rnc.cliente || '').toUpperCase()),
+        transportadorBase: dashboardEngine.limparNomesGenericos(String(rnc.transportador || '').toUpperCase()),
+        transportadorNorm: String(rnc.transportador || '').toUpperCase().replace(/[^A-Z0-9]/g, ''),
+        descricaoNorm: String(rnc.descricao || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+      };
+
+      prepared.push(preparedRnc);
+      extractSearchTokens(preparedRnc.clienteBase).forEach((token) => pushToken(clientTokens, token, preparedRnc));
+      extractSearchTokens(preparedRnc.transportadorBase).forEach((token) => pushToken(transportTokens, token, preparedRnc));
+    });
+
+    this.rncLookup = { prepared, clientTokens, transportTokens };
+  },
+  setHistoricoCargas(historico = []) {
+    this.historicoCargas = historico || [];
+    const byDate = new Map();
+    (this.historicoCargas || []).forEach((row) => {
+      if (!row) return;
+      const raw = row.join(' ');
+      const rowStr = normalizeName(raw);
+      const rowPlacaNorm = normalizePlaca(raw);
+      const dateMatch = rowStr.match(/\b\d{2}\/\d{2}\/\d{4}\b/);
+      if (!dateMatch) return;
+      const dateKey = dateMatch[0];
+      if (!byDate.has(dateKey)) byDate.set(dateKey, []);
+      byDate.get(dateKey).push({ rowStr, rowPlacaNorm });
+    });
+    this.historicoLookup = { byDate };
+  },
+  buildLotesIndex(lotesMap = {}) {
+    const all = [];
+    const byProduto = new Map();
+    const byLote = new Map();
+    const byFinal4 = new Map();
+    const datalistByProduto = new Map();
+    const bloqueados = window.lotesBloquedosMap || {};
+
+    Object.entries(lotesMap || {}).forEach(([produto, lotes]) => {
+      const produtoNorm = normalizeName(produto);
+      const entries = [];
+      const lotesValidos = [];
+
+      Object.entries(lotes || {}).forEach(([lote, saldo]) => {
+        if (bloqueados[lote]) return;
+        const loteUpper = String(lote || '').toUpperCase();
+        const final4 = loteUpper.slice(-4);
+        const entry = { produto, produtoNorm, lote, saldo, loteUpper, final4 };
+        entries.push(entry);
+        all.push(entry);
+        lotesValidos.push(lote);
+        if (!byLote.has(loteUpper)) byLote.set(loteUpper, []);
+        byLote.get(loteUpper).push(entry);
+        if (final4.length >= 4) {
+          if (!byFinal4.has(final4)) byFinal4.set(final4, []);
+          byFinal4.get(final4).push(entry);
+        }
+      });
+
+      byProduto.set(produtoNorm, entries);
+      datalistByProduto.set(
+        produtoNorm,
+        lotesValidos.map((lote) => `<option value="${escapeHTML(lote)}" data-saldo="${lotes[lote]}">`).join('')
+      );
+    });
+
+    this.loteSearchCache = { all, byProduto, byLote, byFinal4, datalistByProduto };
+    window.__loteSearchCache = this.loteSearchCache;
+    perfTracker.log('LOTES', `Indices reconstruidos para ${all.length} lotes validos.`);
+  },
+  _todayDateKey() {
+    const hoje = new Date();
+    return `${String(hoje.getDate()).padStart(2, '0')}/${String(hoje.getMonth() + 1).padStart(2, '0')}/${hoje.getFullYear()}`;
+  },
+_getHistoricoRowsToday() {
+    return this.historicoLookup?.byDate?.get(this._todayDateKey()) || [];
+  },
+  verificarDuplicidadeNoHistorico(placaNormalizada, historicoData = null) {
+    const p = normalizePlaca(placaNormalizada);
+    if (!p) return false;
+    
+    // Usar dados do histórico fornecidos ou usar dados internos
+    const historico = historicoData || this.historicoCargas || [];
+    if (historico.length === 0) return false;
+
+    // Verificar apenas今天的 data (data atual do sistema)
+    const hoje = this._todayDateKey();
+    
+    // Processar o histórico se necessário
+    let rowsToday = [];
+    if (historicoData) {
+      // Se passou dados externos, processar para hoje
+      (historico || []).forEach((row) => {
+        if (!row) return;
+        const raw = row.join(' ');
+        const rowStr = normalizeName(raw);
+        const rowPlacaNorm = normalizePlaca(raw);
+        const dateMatch = rowStr.match(/\b\d{2}\/\d{2}\/\d{4}\b/);
+        if (!dateMatch) return;
+        const dateKey = dateMatch[0];
+        if (dateKey === hoje) {
+          rowsToday.push({ rowStr, rowPlacaNorm });
+        }
+      });
+    } else {
+      // Usar dados internos já processados
+      rowsToday = this._getHistoricoRowsToday();
+    }
+    
+    // Verificar se a placa já existe no histórico de hoje
+    for (const row of rowsToday) {
+      if (row.rowPlacaNorm.includes(p)) {
+        return true;
+      }
+    }
+    return false;
+  },
+  scheduleRecalc(index) {
+    this.pendingRecalcIndex = index;
+    if (this.recalcFrame) return;
+    this.recalcFrame = requestAnimationFrame(() => {
+      const changedIndex = this.pendingRecalcIndex;
+      this.pendingRecalcIndex = null;
+      this.recalcFrame = null;
+      this.recalcularLinhas(changedIndex);
+    });
+  },
+  scheduleGridVisibilityUpdate() {
+    if (this.gridVisibilityFrame) return;
+    this.gridVisibilityFrame = requestAnimationFrame(() => {
+      this.gridVisibilityFrame = null;
+      this.updateGridVisibility();
+    });
+  },
+  handleLoteInput(index) {
+    const currentSeq = ++this.loteInputSeq;
+    const prevTimer = this.loteInputTimers.get(index);
+    if (prevTimer) {
+      clearTimeout(prevTimer);
+      perfTracker.count('canceledLotInputs');
+    }
+
+    const timer = setTimeout(() => {
+      if (currentSeq !== this.loteInputSeq) return;
+      this.loteInputTimers.delete(index);
+      this.onLoteChange(index);
+    }, 90);
+
+    this.loteInputTimers.set(index, timer);
+  },
+  handleLoteCommit(index) {
+    const prevTimer = this.loteInputTimers.get(index);
+    if (prevTimer) {
+      clearTimeout(prevTimer);
+      this.loteInputTimers.delete(index);
+    }
+    this.onLoteChange(index);
+  },
   async handlePlacaInput(placa) {
     // Trava de edição em tempo real para reduzir concorrência em múltiplas abas/dispositivos.
-    const placaNorm = normalizePlaca(placa);
-    if (placaNorm.length >= 7) await checklistGuardManager.iniciarEdicaoChecklist(placaNorm);
-    else await checklistGuardManager.unlockChecklistPorPlaca('', { silent: true });
     this.verificarPlacaJaCarregou();
     this.verificarDuplicidade(placa);
   },
@@ -3302,18 +3730,19 @@ const uiBuilder = {
     document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
     if(event) event.currentTarget.classList.add('active');
     document.getElementById(`tab-${tabId}`).classList.add('active');
-    if (tabId === 'fila') queueManager.render();
   },
   
-  updateTimestamp(isInit = false) { 
-    const now = new Date(); 
-    document.getElementById('inpDataHora').value = now.toLocaleString('pt-BR'); 
-    document.getElementById('perdaDataHora').value = now.toLocaleString('pt-BR'); 
+  updateTimestamp(isInit = false, now = new Date()) { 
+    this.cacheDomRefs();
+    const value = now.toLocaleString('pt-BR');
+    if (this.refs.inpDataHora) this.refs.inpDataHora.value = value;
+    if (this.refs.perdaDataHora) this.refs.perdaDataHora.value = value;
   },
 
   updateGlobalUpdateTimestamp() {
+    this.cacheDomRefs();
     const now = new Date();
-    document.getElementById('lastUpdateText').innerText = `Última atualização: ${now.toLocaleString('pt-BR')}`;
+    if (this.refs.lastUpdateText) this.refs.lastUpdateText.innerText = `Última atualização: ${now.toLocaleString('pt-BR')}`;
   },
   
   buildChecklistUI() {
@@ -3339,12 +3768,12 @@ const uiBuilder = {
             <div id="lblDestino_${i}" style="font-size: 11px; font-weight: 800; color: var(--secondary); margin-bottom: 8px; display: none; text-transform: uppercase; letter-spacing: 0.5px; background: #F8FAFC; padding: 6px 10px; border-radius: 4px; border: 1px solid #E2E8F0; border-left: 4px solid var(--secondary);"></div>
             <select id="selProd_${i}" onchange="uiBuilder.onProdChange(${i})"><option value="">Selecione...</option></select>
           </div>
-          <div class="grid-cell" data-label="Carregado (t)"><input type="number" id="inpQtd_${i}" step="0.001" min="0" oninput="uiBuilder.recalcularLinhas(${i})" placeholder="Ex: 15.000"></div>
+          <div class="grid-cell" data-label="Carregado (t)"><input type="number" id="inpQtd_${i}" step="0.001" min="0" oninput="uiBuilder.scheduleRecalc(${i})" placeholder="Ex: 15.000"></div>
           <div class="grid-cell" data-label="Lote Utilizado (Saldo)">
             <input type="text" id="selLote_${i}" list="lstLote_${i}" autocomplete="off"
                    placeholder="Selecione ou busque (4 últimos dígitos)..."
-                   oninput="uiBuilder.onLoteChange(${i})"
-                   onchange="uiBuilder.onLoteChange(${i})">
+                   oninput="uiBuilder.handleLoteInput(${i})"
+                   onchange="uiBuilder.handleLoteCommit(${i})">
             <datalist id="lstLote_${i}"></datalist>
             <div id="lblSaldo_${i}" class="saldo-lbl"></div>
           </div>
@@ -3429,11 +3858,12 @@ const uiBuilder = {
       let totalShown = 0;
 
       for (let i = 1; i <= 10; i++) {
-        const row = document.getElementById(`gridRow_${i}`);
+        const refs = this.rowRefs[i - 1] || {};
+        const row = refs.row || document.getElementById(`gridRow_${i}`);
         if(!row) continue;
         
-        const p = document.getElementById(`selProd_${i}`).value;
-        const q = document.getElementById(`inpQtd_${i}`).value;
+        const p = refs.selProd?.value || '';
+        const q = refs.inpQtd?.value || '';
         
         const hasData = (p !== '' || parseFloat(q) > 0);
         
@@ -3468,14 +3898,15 @@ const uiBuilder = {
   _searchMode: 'placa',
 
   switchSearchMode(mode) {
+    this.cacheDomRefs();
     this._searchMode = mode;
     const isPlaca = mode === 'placa';
 
-    document.getElementById('buscaPlacaWrapper').style.display = isPlaca ? '' : 'none';
-    document.getElementById('buscaClienteWrapper').style.display = isPlaca ? 'none' : '';
+    this.refs.buscaPlacaWrapper.style.display = isPlaca ? '' : 'none';
+    this.refs.buscaClienteWrapper.style.display = isPlaca ? 'none' : '';
 
-    const btnPlaca = document.getElementById('btnBuscaPlaca');
-    const btnCliente = document.getElementById('btnBuscaCliente');
+    const btnPlaca = this.refs.btnBuscaPlaca;
+    const btnCliente = this.refs.btnBuscaCliente;
     btnPlaca.style.background = isPlaca ? 'var(--secondary)' : 'var(--bg-card)';
     btnPlaca.style.color = isPlaca ? 'white' : 'var(--text-muted)';
     btnPlaca.style.border = isPlaca ? 'none' : '1px solid var(--border)';
@@ -3487,7 +3918,10 @@ const uiBuilder = {
   },
 
   onClienteChange() {
-    const cliente = document.getElementById('selClienteBusca').value;
+    this.cacheDomRefs();
+    const startedAt = nowMs();
+    const selectionId = ++this.selectionSeq;
+    const cliente = this.refs.clienteSelect.value;
     this.clearDependentFields();
 
     if (appController.lastParsedData) {
@@ -3496,79 +3930,33 @@ const uiBuilder = {
 
     if (!cliente) return;
 
-    const items = this.localDataStore.filter(d => d.cliente === cliente);
-    if (items.length === 0) return;
-
-    document.getElementById('pedidosContainer').style.display = 'block';
-
-    const pedidosUnicos = [];
-    const mapPed = new Set();
-    items.forEach(i => {
-      const key = `${i.pedido}-${i.cliente}`;
-      if (!mapPed.has(key)) { mapPed.add(key); pedidosUnicos.push({ cliente: i.cliente, pedido: i.pedido, cidade: i.cidade, estado: i.estado }); }
-    });
-
-    let htmlTabela = `<div class="grid-header" style="grid-template-columns: 2fr 1.2fr 1.5fr;"><div>Cliente</div><div>Pedido</div><div>Destino (Cidade/UF)</div></div>`;
-    pedidosUnicos.forEach(p => {
-      htmlTabela += `<div class="grid-row" style="grid-template-columns: 2fr 1.2fr 1.5fr; border-left: 4px solid var(--primary)">
-                       <div class="grid-cell" data-label="Cliente" style="font-size: 13px; font-weight: 800; color: var(--primary);">${escapeHTML(p.cliente)}</div>
-                       <div class="grid-cell" data-label="Pedido" style="font-size: 13px; font-family: 'JetBrains Mono', monospace;">${escapeHTML(p.pedido)}</div>
-                       <div class="grid-cell" data-label="Destino (Cidade/UF)" style="font-size: 13px; color: var(--text-muted);">${escapeHTML(p.cidade)} / ${escapeHTML(p.estado)}</div>
-                     </div>`;
-    });
-    document.getElementById('listaPedidosGrid').innerHTML = htmlTabela;
-
-    const allObs = items.map(i => i.obsStr).filter(Boolean);
-    document.getElementById('inpObs').value = [...new Set(allObs)].join('\n');
-
-    const allUniqueProds = [...new Set(items.map(i => i.produtoDesc).filter(Boolean))];
-    const optionsHTML = '<option value="">Selecione...</option>' + allUniqueProds.map(p => `<option value="${escapeHTML(p)}">${escapeHTML(p)}</option>`).join('');
-    for (let i = 1; i <= 10; i++) document.getElementById(`selProd_${i}`).innerHTML = optionsHTML;
-
-    const agrupamentoCliProd = {};
-    items.forEach(i => {
-      if (i.produtoDesc) {
-        const destinoStr = `${i.cidade}/${i.estado}`;
-        const key = `${i.cliente}|${destinoStr}|${i.produtoDesc}`;
-        if (!agrupamentoCliProd[key]) agrupamentoCliProd[key] = { cliente: i.cliente, destino: destinoStr, produto: i.produtoDesc, qtd: 0 };
-        agrupamentoCliProd[key].qtd += Number(i.qtd);
-      }
-    });
-
-    let rowIdx = 1;
-    Object.values(agrupamentoCliProd).forEach(item => {
-      if (rowIdx > 10) return;
-      const sel = document.getElementById(`selProd_${rowIdx}`);
-      const lbl = document.getElementById(`lblDestino_${rowIdx}`);
-      lbl.innerText = `📦 ${item.cliente} 📍 ${item.destino}`;
-      lbl.style.display = 'inline-block';
-      sel.value = item.produto;
-      sel.dataset.sugQtd = item.qtd;
-      this.onProdChange(rowIdx, item.qtd);
-      rowIdx++;
-    });
-
-    this.verificarPlacaJaCarregou();
-    this.verificarBloqueio(items);
-    this.verificarDuplicidade(document.getElementById('inpPlaca')?.value || '');
-    this.visibleEmptyRows = 0;
-    this.updateGridVisibility();
+    const items = this.dataIndexes.byCliente.get(cliente) || [];
+    if (selectionId !== this.selectionSeq || this.refs.clienteSelect.value !== cliente) {
+      perfTracker.count('canceledSelections');
+      return;
+    }
+    this.applySelection(items, { mode: 'cliente', selectedValue: cliente });
+    logPerf('[QUERY] Seleção de cliente', startedAt, `${items.length} linhas processadas`);
   },
 
   populateSelects(parsedData, lotesMap) {
+    this.cacheDomRefs();
     this.localDataStore = parsedData;
+    this.lotesMap = lotesMap || this.lotesMap || {};
+    this.buildDataIndexes(parsedData);
+    this.buildLotesIndex(this.lotesMap);
     this.clearDependentFields();
 
-    const placas = [...new Set(parsedData.map(d => d.placa).filter(Boolean))].sort();
-    const placaSelect = document.getElementById('selPlacaBusca');
+    const placas = this.dataIndexes.placas;
+    const placaSelect = this.refs.placaSelect;
     const currentPlaca = placaSelect.value;
     placaSelect.innerHTML = '<option value="">Selecione a Placa...</option>' + placas.map(p => `<option value="${escapeHTML(p)}">${escapeHTML(p)}</option>`).join('');
     if(currentPlaca && placas.includes(currentPlaca)) {
         placaSelect.value = currentPlaca;
     }
 
-    const clientes = [...new Set(parsedData.map(d => d.cliente).filter(Boolean))].sort();
-    const clienteSelect = document.getElementById('selClienteBusca');
+    const clientes = this.dataIndexes.clientes;
+    const clienteSelect = this.refs.clienteSelect;
     if (clienteSelect) {
       const currentCliente = clienteSelect.value;
       clienteSelect.innerHTML = '<option value="">Selecione o Cliente...</option>' + clientes.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
@@ -3577,30 +3965,55 @@ const uiBuilder = {
   },
 
   clearDependentFields() {
+    this.cacheDomRefs();
+    this.loteInputTimers.forEach((timer) => clearTimeout(timer));
+    this.loteInputTimers.clear();
+    if (this.recalcFrame) {
+      cancelAnimationFrame(this.recalcFrame);
+      this.recalcFrame = null;
+      this.pendingRecalcIndex = null;
+    }
+    if (this.gridVisibilityFrame) {
+      cancelAnimationFrame(this.gridVisibilityFrame);
+      this.gridVisibilityFrame = null;
+    }
     // Libera lock de edição quando a tela é resetada para evitar retenção indevida.
     checklistGuardManager.unlockChecklistPorPlaca('', { silent: true }).catch(() => {});
-    ['inpPlaca','inpMotorista','inpObs'].forEach(id => { const e = document.getElementById(id); if(e) e.value = ''; });
-    const pedContainer = document.getElementById('pedidosContainer');
+    [this.refs.inpPlaca, this.refs.inpMotorista, this.refs.inpObs].forEach((element) => { if (element) element.value = ''; });
+    const pedContainer = this.refs.pedidosContainer;
     if(pedContainer) pedContainer.style.display = 'none';
 
     for(let i = 1; i <= 10; i++) {
-      const sel = document.getElementById(`selProd_${i}`);
+      const refs = this.rowRefs[i - 1] || {};
+      const sel = refs.selProd || document.getElementById(`selProd_${i}`);
       if(sel) { sel.innerHTML = '<option value="">Selecione...</option>'; sel.dataset.sugQtd = ''; }
-      document.getElementById(`inpQtd_${i}`).value = '';
+      const qtdInput = refs.inpQtd || document.getElementById(`inpQtd_${i}`);
+      if (qtdInput) qtdInput.value = '';
       // ATUALIZADO: selLote agora é input, não select
-      const loteInput = document.getElementById(`selLote_${i}`);
+      const loteInput = refs.loteInput || document.getElementById(`selLote_${i}`);
       if(loteInput) {
         loteInput.value = '';
         loteInput.style.borderColor = '';
         loteInput.dataset.lote = '';
+        loteInput.dataset.prodKey = '';
+        loteInput.disabled = false;
+        loteInput.placeholder = 'Selecione um produto primeiro';
       }
-      document.getElementById(`lblSaldo_${i}`).innerText = '';
-      document.getElementById(`inpPerda_${i}`).value = '';
-      document.getElementById(`selMotivo_${i}`).value = '';
+      const datalist = refs.datalist || document.getElementById(`lstLote_${i}`);
+      if (datalist) {
+        datalist.innerHTML = '';
+        datalist.dataset.productKey = '';
+      }
+      const saldoLabel = refs.lblSaldo || document.getElementById(`lblSaldo_${i}`);
+      if (saldoLabel) saldoLabel.innerText = '';
+      const perdaInput = refs.inpPerda || document.getElementById(`inpPerda_${i}`);
+      if (perdaInput) perdaInput.value = '';
+      const motivoSelect = refs.selMotivo || document.getElementById(`selMotivo_${i}`);
+      if (motivoSelect) motivoSelect.value = '';
       
-      const lbl = document.getElementById(`lblDestino_${i}`);
+      const lbl = refs.lblDestino || document.getElementById(`lblDestino_${i}`);
       if(lbl) { lbl.innerText = ''; lbl.style.display = 'none'; lbl.style.borderLeftColor = 'var(--secondary)'; lbl.style.color = 'var(--secondary)'; }
-      const row = document.getElementById(`gridRow_${i}`);
+      const row = refs.row || document.getElementById(`gridRow_${i}`);
       if(row) { row.style.borderLeft = 'none'; }
     }
     document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false); 
@@ -3625,7 +4038,7 @@ const uiBuilder = {
     this.verificarDuplicidade('');
 
     this.visibleEmptyRows = 0;
-    this.updateGridVisibility();
+    this.scheduleGridVisibilityUpdate();
   },
 
   // ── Helpers compartilhados de controle dos botões ───────────
@@ -3703,7 +4116,10 @@ const uiBuilder = {
   },
 
   async onPlacaChange() {
-    const placa = document.getElementById('selPlacaBusca').value; 
+    this.cacheDomRefs();
+    const startedAt = nowMs();
+    const selectionId = ++this.selectionSeq;
+    const placa = this.refs.placaSelect.value; 
     this.clearDependentFields(); 
     
     if (appController.lastParsedData) {
@@ -3716,13 +4132,24 @@ const uiBuilder = {
     }
 
     const lockStatus = await checklistGuardManager.iniciarEdicaoChecklist(placa);
+    if (selectionId !== this.selectionSeq || this.refs.placaSelect.value !== placa) {
+      perfTracker.count('canceledSelections');
+      if (checklistGuardManager.currentLock?.placaNormalizada === normalizePlaca(placa)) {
+        await checklistGuardManager.unlockChecklistPorPlaca(placa, { silent: true }).catch(() => {});
+      }
+      return;
+    }
     if (!lockStatus.ok) {
-      document.getElementById('selPlacaBusca').value = '';
+      this.refs.placaSelect.value = '';
       this.clearDependentFields();
       return;
     }
-    
-    const items = this.localDataStore.filter(d => d.placa === placa);
+
+    this.applySelection(this.dataIndexes.byPlaca.get(placa) || [], { mode: 'placa', selectedValue: placa });
+    logPerf('[QUERY] Seleção de placa', startedAt, `${(this.dataIndexes.byPlaca.get(placa) || []).length} linhas processadas`);
+    return;
+
+    const items = this.dataIndexes.byPlaca.get(placa) || [];
     if(items.length > 0) {
       document.getElementById('pedidosContainer').style.display = 'block';
 
@@ -3801,38 +4228,126 @@ const uiBuilder = {
 
       this.visibleEmptyRows = 0;
       this.updateGridVisibility();
+      logPerf('Seleção de placa', startedAt, `${items.length} linhas processadas`);
     }
   },
 
+  applySelection(items = [], { mode = 'placa', selectedValue = '' } = {}) {
+    if (!items.length) return;
+
+    const isPlacaMode = mode === 'placa';
+    this.cacheDomRefs();
+    this.refs.pedidosContainer.style.display = 'block';
+
+    const pedidosUnicos = [];
+    const mapPed = new Set();
+    const agrupamentoCliProd = {};
+    const allObs = [];
+    const uniqueProducts = new Set();
+    let motEncontrado = '';
+    const regexMot = /MOT(?:ORISTA)?[:\s]+([A-ZÀ-Úa-z\s]+?)(?:\s*-|\s*CPF|$)/i;
+
+    items.forEach((item) => {
+      const key = `${item.pedido}-${item.cliente}`;
+      if (!mapPed.has(key)) {
+        mapPed.add(key);
+        pedidosUnicos.push({ cliente: item.cliente, pedido: item.pedido, cidade: item.cidade, estado: item.estado });
+      }
+
+      if (item.obsStr) {
+        allObs.push(item.obsStr);
+        const matchMotStr = regexMot.exec(item.obsStr);
+        if (matchMotStr) motEncontrado = matchMotStr[1].trim();
+      }
+
+      if (item.produtoDesc) {
+        uniqueProducts.add(item.produtoDesc);
+        const destinoStr = `${item.cidade}/${item.estado}`;
+        const groupKey = `${item.cliente}|${destinoStr}|${item.produtoDesc}`;
+        if (!agrupamentoCliProd[groupKey]) {
+          agrupamentoCliProd[groupKey] = { cliente: item.cliente, destino: destinoStr, produto: item.produtoDesc, qtd: 0 };
+        }
+        agrupamentoCliProd[groupKey].qtd += Number(item.qtd);
+      }
+    });
+
+    const uniqueClients = [...new Set(pedidosUnicos.map((pedido) => pedido.cliente))];
+    this.currentColorMap = {};
+    if (isPlacaMode && uniqueClients.length > 1) {
+      uniqueClients.forEach((cliente, idx) => {
+        this.currentColorMap[cliente] = config.clientColors[idx % config.clientColors.length];
+      });
+    }
+
+    let htmlTabela = `<div class="grid-header" style="grid-template-columns: 2fr 1.2fr 1.5fr;"><div>Cliente</div><div>Pedido</div><div>Destino (Cidade/UF)</div></div>`;
+    pedidosUnicos.forEach((pedido) => {
+      const rowColor = this.currentColorMap[pedido.cliente] || 'var(--primary)';
+      htmlTabela += `<div class="grid-row" style="grid-template-columns: 2fr 1.2fr 1.5fr; border-left: 4px solid ${rowColor}">
+                       <div class="grid-cell" data-label="Cliente" style="font-size: 13px; font-weight: 800; color: ${rowColor};">${escapeHTML(pedido.cliente)}</div>
+                       <div class="grid-cell" data-label="Pedido" style="font-size: 13px; font-family: 'JetBrains Mono', monospace;">${escapeHTML(pedido.pedido)}</div>
+                       <div class="grid-cell" data-label="Destino (Cidade/UF)" style="font-size: 13px; color: var(--text-muted);">${escapeHTML(pedido.cidade)} / ${escapeHTML(pedido.estado)}</div>
+                     </div>`;
+    });
+    this.refs.pedidosGrid.innerHTML = htmlTabela;
+
+    if (isPlacaMode) this.refs.inpPlaca.value = selectedValue;
+    this.refs.inpMotorista.value = motEncontrado;
+    this.refs.inpObs.value = [...new Set(allObs)].join('\n');
+
+    const optionsHTML = '<option value="">Selecione...</option>' + [...uniqueProducts].map((produto) => `<option value="${escapeHTML(produto)}">${escapeHTML(produto)}</option>`).join('');
+    this.rowRefs.forEach((refs) => {
+      if (refs.selProd) refs.selProd.innerHTML = optionsHTML;
+    });
+
+    let rowIdx = 0;
+    Object.values(agrupamentoCliProd).forEach((item) => {
+      if (rowIdx >= this.rowRefs.length) return;
+      const refs = this.rowRefs[rowIdx];
+      if (!refs) return;
+
+      refs.lblDestino.innerText = `📦 ${item.cliente} 📍 ${item.destino}`;
+      refs.lblDestino.style.display = 'inline-block';
+
+      if (this.currentColorMap[item.cliente]) {
+        refs.lblDestino.style.borderLeftColor = this.currentColorMap[item.cliente];
+        refs.lblDestino.style.color = this.currentColorMap[item.cliente];
+        if (refs.row) refs.row.style.borderLeft = `4px solid ${this.currentColorMap[item.cliente]}`;
+      }
+
+      refs.selProd.value = item.produto;
+      refs.selProd.dataset.sugQtd = item.qtd;
+      this.onProdChange(refs.index, item.qtd);
+      rowIdx++;
+    });
+
+    this.verificarPlacaJaCarregou();
+    this.verificarBloqueio(items);
+    this.verificarDuplicidade(this.refs.inpPlaca?.value || '');
+    this.visibleEmptyRows = 0;
+    this.scheduleGridVisibilityUpdate();
+  },
+
   verificarPlacaJaCarregou() {
-    const placa = normalizePlaca(document.getElementById('inpPlaca')?.value || '');
-    const obs = normalizeName(document.getElementById('inpObs')?.value || '');
+    this.cacheDomRefs();
+    const placa = normalizePlaca(this.refs.inpPlaca?.value || '');
+    const obs = normalizeName(this.refs.inpObs?.value || '');
     const isManual = document.getElementById('chkManualPlaca')?.checked;
-    const badge = document.getElementById('badgeJaCarregou');
+    const badge = this.refs.badgeJaCarregou;
 
     if(isManual) {
       badge.style.display = 'inline-block';
       return;
     }
 
-    if(!placa || !obs || !this.historicoCargas || this.historicoCargas.length === 0) {
+    const todayRows = this._getHistoricoRowsToday();
+    if(!placa || !obs || !todayRows || todayRows.length === 0) {
       badge.style.display = 'none';
       return;
     }
 
-    const hoje = new Date();
-    const dia = String(hoje.getDate()).padStart(2, '0');
-    const mes = String(hoje.getMonth() + 1).padStart(2, '0');
-    const ano = hoje.getFullYear();
-    const dataAtualRegex = new RegExp(`\\b${dia}/${mes}/${ano}\\b`);
-
     let jaCarregou = false;
-    for (let row of this.historicoCargas) {
-      if (!row) continue;
-      const rowRaw = row.join(' ');
-      const rowStr = normalizeName(rowRaw);
-      const rowPlacaNorm = normalizePlaca(rowRaw);
-      if (dataAtualRegex.test(rowStr) && rowPlacaNorm.includes(placa) && rowStr.includes(obs)) {
+    for (const row of todayRows) {
+      if (row.rowPlacaNorm.includes(placa) && row.rowStr.includes(obs)) {
          jaCarregou = true;
          break;
       }
@@ -3846,17 +4361,24 @@ const uiBuilder = {
   },
 
   onProdChange(index, sugQtd = null) {
-    const sel = document.getElementById(`selProd_${index}`);
+    const refs = this.rowRefs[index - 1] || {};
+    const sel = refs.selProd || document.getElementById(`selProd_${index}`);
     const prodDesc = sel.value;
-    const qtdField = document.getElementById(`inpQtd_${index}`);
-    const loteInput = document.getElementById(`selLote_${index}`);
-    const datalist = document.getElementById(`lstLote_${index}`);
-    const bloqueados = window.lotesBloquedosMap || {}; // Mapa de lotes bloqueados
+    const qtdField = refs.inpQtd || document.getElementById(`inpQtd_${index}`);
+    const loteInput = refs.loteInput || document.getElementById(`selLote_${index}`);
+    const datalist = refs.datalist || document.getElementById(`lstLote_${index}`);
 
     // Limpar campo e datalist
     loteInput.value = '';
     loteInput.style.borderColor = '';
-    if (datalist) datalist.innerHTML = '';
+    loteInput.dataset.lote = '';
+    loteInput.dataset.prodKey = '';
+    loteInput.disabled = false;
+    loteInput.placeholder = 'Selecione ou busque (4 últimos dígitos)...';
+    if (datalist && datalist.dataset.productKey !== '') {
+      datalist.innerHTML = '';
+      datalist.dataset.productKey = '';
+    }
     qtdField.value = '';
 
     if(prodDesc) {
@@ -3864,18 +4386,20 @@ const uiBuilder = {
       const lotesObj = this.lotesMap[prodKey];
       if (lotesObj && Object.keys(lotesObj).length > 0) {
         // FILTRO: Remove lotes bloqueados antes de exibir no datalist
-        const lotesValidos = Object.keys(lotesObj).filter(l => !bloqueados[l]);
+        const lotesValidos = this.loteSearchCache.byProduto.get(prodKey) || [];
         if (lotesValidos.length > 0) {
           // Popular datalist com opções válidas
           if (datalist) {
-            datalist.innerHTML = lotesValidos
-              .map(l => `<option value="${escapeHTML(l)}" data-saldo="${lotesObj[l]}">`)
-              .join('');
+            if (datalist.dataset.productKey !== prodKey) {
+              datalist.innerHTML = this.loteSearchCache.datalistByProduto.get(prodKey) || '';
+              datalist.dataset.productKey = prodKey;
+            }
           }
+          loteInput.dataset.prodKey = prodKey;
           // Se apenas 1 lote válido, auto-preencher
           if(lotesValidos.length === 1) {
-            loteInput.value = lotesValidos[0];
-            loteInput.dataset.lote = lotesValidos[0];
+            loteInput.value = lotesValidos[0].lote;
+            loteInput.dataset.lote = lotesValidos[0].lote;
             this.onLoteChange(index);
           }
         } else {
@@ -3888,7 +4412,7 @@ const uiBuilder = {
       }
       const valQtd = typeof sugQtd === 'number' ? sugQtd : Number(sel.dataset.sugQtd || 0);
       if (valQtd > 0) qtdField.value = formatTons(valQtd);
-      this.recalcularLinhas(index);
+      this.scheduleRecalc(index);
     } else {
       loteInput.disabled = false;
       loteInput.placeholder = 'Selecione um produto primeiro';
@@ -3896,16 +4420,18 @@ const uiBuilder = {
       if(lbl) { lbl.innerText = ''; lbl.style.display = 'none'; }
       const row = document.getElementById(`gridRow_${index}`);
       if(row) { row.style.borderLeft = 'none'; }
-      this.recalcularLinhas(index);
+      this.scheduleRecalc(index);
     }
   },
 
   // Busca inteligente de lotes com suporte a 4 últimos dígitos
   // Acionado ao digitar no campo de lote
   onLoteChange(index) {
-    const loteInput = document.getElementById(`selLote_${index}`);
-    const lblSaldo = document.getElementById(`lblSaldo_${index}`);
-    const prodSel = document.getElementById(`selProd_${index}`);
+    const refs = this.rowRefs[index - 1] || {};
+    const loteInput = refs.loteInput || document.getElementById(`selLote_${index}`);
+    const lblSaldo = refs.lblSaldo || document.getElementById(`lblSaldo_${index}`);
+    const prodSel = refs.selProd || document.getElementById(`selProd_${index}`);
+    const startedAt = nowMs();
 
     const val = (loteInput.value || '').trim();
     const lotesMap = this.lotesMap || {};
@@ -3914,7 +4440,7 @@ const uiBuilder = {
       loteInput.style.borderColor = '';
       loteInput.dataset.lote = '';
       lblSaldo.innerText = '';
-      this.recalcularLinhas(index);
+      this.scheduleRecalc(index);
       return;
     }
 
@@ -3953,29 +4479,31 @@ const uiBuilder = {
       }
     }
 
-    this.recalcularLinhas(index);
+    this.scheduleRecalc(index);
+    if (val.length >= 4) logPerf('[LOTES] Validacao de lote', startedAt, `${matches.length} match(es)`);
   },
 
   _round3(v) { return Math.round((Number(v) || 0) * 1000) / 1000; },
 
   recalcularLinhas(changedIndex) {
-    const somaQtdPorProd = {}; const somaUsoPorLote = {};
-    for (let i = 1; i <= 10; i++) {
-      const p = (document.getElementById(`selProd_${i}`) || {}).value || '';
-      const q = this._round3((document.getElementById(`inpQtd_${i}`) || {}).value);
-      const lSel = document.getElementById(`selLote_${i}`); const l = lSel ? lSel.value : '';
-      if (p && q > 0) somaQtdPorProd[p] = this._round3((somaQtdPorProd[p] || 0) + q);
-      if (l && l !== 'S/ Lote' && l !== '' && q > 0) {
-        const key = `${p}||${l}`; somaUsoPorLote[key] = this._round3((somaUsoPorLote[key] || 0) + q);
+    const somaUsoPorLote = {};
+    this.rowRefs.forEach((refs) => {
+      const p = refs.selProd?.value || '';
+      const q = this._round3(refs.inpQtd?.value);
+      const l = refs.loteInput?.dataset?.lote || refs.loteInput?.value || '';
+      if (l && l !== 'S/ Lote' && q > 0) {
+        const key = `${p}||${l}`;
+        somaUsoPorLote[key] = this._round3((somaUsoPorLote[key] || 0) + q);
       }
-    }
-    for (let i = 1; i <= 10; i++) {
-      const p = (document.getElementById(`selProd_${i}`) || {}).value || '';
-      const qtdField = document.getElementById(`inpQtd_${i}`);
-      const lSel = document.getElementById(`selLote_${i}`); const lblSaldo = document.getElementById(`lblSaldo_${i}`);
-      if (!qtdField) continue;
+    });
+    this.rowRefs.forEach((refs) => {
+      const p = refs.selProd?.value || '';
+      const qtdField = refs.inpQtd;
+      const lSel = refs.loteInput;
+      const lblSaldo = refs.lblSaldo;
+      if (!qtdField) return;
       if (lSel && lblSaldo) {
-        const l = lSel.value;
+        const l = lSel.dataset.lote || lSel.value;
         if (l && l !== 'S/ Lote' && l !== '') {
           // ATUALIZADO: lSel agora é input, não select. Buscar saldo do lotesMap
           let sOrig = 0;
@@ -3991,8 +4519,8 @@ const uiBuilder = {
           qtdField.max = formatTons(Math.max(0, sReal));
         }
       }
-    }
-    this.updateGridVisibility();
+    });
+    this.scheduleGridVisibilityUpdate();
   },
 
   setFatalError(show, isInfo = false, customTitle = null, customDesc = null) {
@@ -4172,6 +4700,11 @@ const appController = {
   _isInitializing: false,
   _initTimeout: null,
   _initStartTime: 0,
+  refreshTimer: null,
+  refreshPromise: null,
+  silentRefreshPromise: null,
+  dataRevision: 0,
+  lastWarmSnapshotAt: 0,
 
   async initApp() {
     // Guard contra dupla inicialização
@@ -4192,6 +4725,12 @@ const appController = {
       uiBuilder.init();
       console.log('[INIT] 2. perdasController.init()');
       perdasController.init();
+      console.log('[INIT] 2.1 restoreWarmSnapshot()');
+      try {
+        this.restoreWarmSnapshot();
+      } catch (e) {
+        console.log('[INIT] 2.1 Snapshot com erro (nao-critico):', e.message);
+      }
       console.log('[INIT] 3. userIdentityManager.init()');
       userIdentityManager.init();
       console.log('[INIT] 4. Abrindo modal de identificação (timeout: 30s)...');
@@ -4241,17 +4780,17 @@ const appController = {
       }
 
       try {
-        queueManager.render();
-      } catch (e) {
-        console.log('[INIT] Queue render com erro (não-crítico):', e.message);
       }
 
       console.log('[INIT] ✅ Inicialização concluída!');
 
+      perfTracker.log('PERF', `Aplicacao pronta em ${Date.now() - this._initStartTime}ms.`);
       // Silently refresh a cada 60s
-      setInterval(() => {
-          this.silentRefresh().catch(() => {});
-      }, 60000);
+      if (!this.refreshTimer) {
+        this.refreshTimer = setInterval(() => {
+            this.silentRefresh().catch(() => {});
+        }, 60000);
+      }
     } catch (err) {
       console.error('[INIT] ❌ ERRO NA INICIALIZAÇÃO:', err);
       debugEngine.log(`Erro na inicialização: ${err.message}`, 'error');
@@ -4291,103 +4830,200 @@ const appController = {
     }
   },
   
-  async silentRefresh() {
-    if(!navigator.onLine) return; 
-    try {
-      const [rawValues, historicoRaw, rncRaw] = await Promise.all([
-          apiService.fetchSheetData().catch(() => null),
-          apiService.fetchHistoricoData().catch(() => null),
-          apiService.fetchRncData().catch(() => null)
-      ]);
-      
-      if (historicoRaw) uiBuilder.historicoCargas = historicoRaw;
-      if (rncRaw) uiBuilder.rncCargas = dataParser.parseRnc(rncRaw);
-      
-      if (rawValues && rawValues.length > 0) {
-          const parsedData = dataParser.parse(rawValues);
-          this.lastParsedData = parsedData; 
-          uiBuilder.localDataStore = parsedData;
-      } else {
-          this.lastParsedData = [];
-          uiBuilder.localDataStore = [];
-      }
-      
-      const rawEstoque = await apiService.fetchEstoqueData().catch(() => null);
-      if (rawEstoque) {
-          const lotesMap = dataParser.parseEstoque(rawEstoque);
-          if (Object.keys(lotesMap).length > 0) {
-              uiBuilder.lotesMap = lotesMap;
-              perdasController.populateProdutos(lotesMap); 
-          }
-      }
-      
-      const pending = await dbManager.getAllPending();
-      this.currentPendingPlacas = (pending || []).filter(p => p.type === 'OPERACAO').map(p => p.payload.placaNormalizada || p.payload.placa);
+  bumpDataRevision(reason = '') {
+    this.dataRevision += 1;
+    if (reason) perfTracker.log('CACHE', `Versao local atualizada (${reason}) -> r${this.dataRevision}.`);
+  },
+  restoreWarmSnapshot() {
+    const snapshot = warmSnapshotManager.read();
+    if (!snapshot) return false;
 
-      if (document.getElementById('tab-dash').classList.contains('active')) {
-         dashboardEngine.renderExecTable(this.lastParsedData, this.currentPendingPlacas);
+    this.lastParsedData = snapshot.parsedData || [];
+    this.currentPendingPlacas = snapshot.pendingPlacas || [];
+    uiBuilder.localDataStore = this.lastParsedData;
+    uiBuilder.buildDataIndexes(this.lastParsedData);
+    uiBuilder.lotesMap = snapshot.lotesMap || {};
+    uiBuilder.buildLotesIndex(uiBuilder.lotesMap);
+    uiBuilder.setRncCargas(snapshot.rncCargas || []);
+
+    const byDate = new Map();
+    if (snapshot.historicoDateKey && Array.isArray(snapshot.historicoRowsToday)) {
+      byDate.set(snapshot.historicoDateKey, snapshot.historicoRowsToday);
+    }
+    uiBuilder.historicoLookup = { byDate };
+    uiBuilder.historicoCargas = [];
+    this.bumpDataRevision('snapshot');
+
+    uiBuilder.populateSelects(this.lastParsedData, uiBuilder.lotesMap);
+    dashboardEngine.renderBanners(this.lastParsedData);
+    dashboardEngine.renderExecTable(this.lastParsedData, this.currentPendingPlacas);
+    perdasController.populateProdutos(uiBuilder.lotesMap);
+    uiBuilder.updateGlobalUpdateTimestamp();
+    this.lastWarmSnapshotAt = snapshot.createdAt || Date.now();
+    return true;
+  },
+  persistWarmSnapshot() {
+    const snapshot = {
+      version: warmSnapshotManager.version,
+      createdAt: Date.now(),
+      parsedData: this.lastParsedData || [],
+      lotesMap: uiBuilder.lotesMap || {},
+      rncCargas: uiBuilder.rncCargas || [],
+      historicoDateKey: uiBuilder._todayDateKey(),
+      historicoRowsToday: uiBuilder._getHistoricoRowsToday(),
+      pendingPlacas: this.currentPendingPlacas || [],
+      meta: {
+        records: (this.lastParsedData || []).length,
+        lotes: uiBuilder.loteSearchCache?.all?.length || 0
       }
-      
-      uiBuilder.verificarPlacaJaCarregou();
-      uiBuilder.updateGlobalUpdateTimestamp();
-    } catch (error) {}
+    };
+    this.lastWarmSnapshotAt = snapshot.createdAt;
+    warmSnapshotManager.save(snapshot);
+  },
+  async silentRefresh() {
+    if (this.silentRefreshPromise) return this.silentRefreshPromise;
+    if(!navigator.onLine) return; 
+    this.silentRefreshPromise = (async () => {
+      const startedAt = nowMs();
+      try {
+const [rawValues, historicoRaw, rncRaw, rawEstoque] = await Promise.all([
+            apiService.fetchSheetData().catch(() => null),
+            apiService.fetchHistoricoData().catch(() => null),
+            apiService.fetchRncData().catch(() => null),
+            apiService.fetchEstoqueData().catch(() => null)
+        ]);
+        
+        if (historicoRaw) uiBuilder.setHistoricoCargas(historicoRaw);
+        if (rncRaw) uiBuilder.setRncCargas(dataParser.parseRnc(rncRaw));
+        
+        if (rawValues && rawValues.length > 0) {
+            const parsedData = dataParser.parse(rawValues);
+            this.lastParsedData = parsedData; 
+            uiBuilder.localDataStore = parsedData;
+            uiBuilder.buildDataIndexes(parsedData);
+        } else {
+            this.lastParsedData = [];
+            uiBuilder.localDataStore = [];
+            uiBuilder.buildDataIndexes([]);
+        }
+        
+        if (rawEstoque) {
+            const lotesMap = dataParser.parseEstoque(rawEstoque);
+            if (Object.keys(lotesMap).length > 0) {
+                uiBuilder.lotesMap = lotesMap;
+                uiBuilder.buildLotesIndex(lotesMap);
+                perdasController.populateProdutos(lotesMap); 
+            }
+        }
+        
+this.currentPendingPlacas = [];
+        this.bumpDataRevision('silent-refresh');
+        this.persistWarmSnapshot();
+
+        if (document.getElementById('tab-dash').classList.contains('active')) {
+           dashboardEngine.renderExecTable(this.lastParsedData, this.currentPendingPlacas);
+        }
+        
+        uiBuilder.verificarPlacaJaCarregou();
+        uiBuilder.updateGlobalUpdateTimestamp();
+        logPerf('[QUERY] Silent refresh', startedAt, `${this.lastParsedData.length} registros`);
+      } catch (error) {
+      } finally {
+        this.silentRefreshPromise = null;
+      }
+    })();
+    return this.silentRefreshPromise;
   },
 
   async handleRefresh() {
+    if (this.refreshPromise) return this.refreshPromise;
     if(!navigator.onLine) return; 
-    uiBuilder.toggleLoader(true, "Acessando banco de dados da CYSY...");
-    try {
+    const startedAt = nowMs();
+    this.refreshPromise = (async () => {
+      uiBuilder.toggleLoader(true, "Acessando banco de dados da CYSY...");
+      try {
       uiBuilder.setFatalError(false);
       
-      const [rawValues, historicoRaw, rncRaw] = await Promise.all([
+const [rawValues, historicoRaw, rncRaw, rawEstoque] = await Promise.all([
           apiService.fetchSheetData(),
           apiService.fetchHistoricoData(),
-          apiService.fetchRncData()
+          apiService.fetchRncData(),
+          apiService.fetchEstoqueData().catch(() => null)
       ]);
 
       const parsedData = dataParser.parse(rawValues || []);
-      uiBuilder.historicoCargas = historicoRaw || [];
-      uiBuilder.rncCargas = dataParser.parseRnc(rncRaw);
+      uiBuilder.setHistoricoCargas(historicoRaw || []);
+      uiBuilder.setRncCargas(dataParser.parseRnc(rncRaw));
       
       let lotesMap = null; 
-      try { 
-          const rawEstoque = await apiService.fetchEstoqueData();
-          if (rawEstoque) lotesMap = dataParser.parseEstoque(rawEstoque); 
-      } catch(e) {}
+      if (rawEstoque) lotesMap = dataParser.parseEstoque(rawEstoque);
       
       this.lastParsedData = parsedData; 
       uiBuilder.localDataStore = parsedData;
+      uiBuilder.buildDataIndexes(parsedData);
       
       if (lotesMap && Object.keys(lotesMap).length > 0) {
           uiBuilder.lotesMap = lotesMap;
+          uiBuilder.buildLotesIndex(lotesMap);
           perdasController.populateProdutos(lotesMap); 
       }
-      
-      const pending = await dbManager.getAllPending();
-      this.currentPendingPlacas = (pending || []).filter(p => p.type === 'OPERACAO').map(p => p.payload.placaNormalizada || p.payload.placa);
+
+this.currentPendingPlacas = [];
+      this.bumpDataRevision('full-refresh');
 
       uiBuilder.populateSelects(parsedData, uiBuilder.lotesMap); 
       dashboardEngine.renderBanners(parsedData);
       dashboardEngine.renderExecTable(parsedData, this.currentPendingPlacas);
+      this.persistWarmSnapshot();
       
       uiBuilder.updateTimestamp();
       uiBuilder.updateGlobalUpdateTimestamp();
+      logPerf('[QUERY] Carga completa inicial', startedAt, `${parsedData.length} registros`);
 
     } catch (error) {
       uiBuilder.setFatalError(true, false, "FALHA DE LIGAÇÃO", "Não foi possível carregar os dados. Verifique sua conexão.");
-    } finally { uiBuilder.toggleLoader(false); }
+      } finally { uiBuilder.toggleLoader(false); this.refreshPromise = null; }
+    })();
+    return this.refreshPromise;
   },
 
-  async submitFinal(statusLiberacao) {
-    if(this.isSubmitting) return;
+async submitFinal(statusLiberacao) {
+    // ============================================================
+    // PROTEÇÃO ROBUSTA CONTRA DUPLA SUBMISSÃO E CLIQUE DUPLO
+    // ============================================================
+    if(this.isSubmitting) {
+      console.warn('[SUBMIT] Submissão já em andamento - ignorada');
+      return;
+    }
+    
+    // Desabilitar botões imediatamente para evitar dupla submissão
+    const btnAprovar = document.getElementById('btnAprovar');
+    const btnBloquear = document.getElementById('btnBloquear');
+    if(btnAprovar) { btnAprovar.disabled = true; btnAprovar.textContent = '⏳ ENVIANDO...'; }
+    if(btnBloquear) { btnBloquear.disabled = true; btnBloquear.textContent = '⏳ ENVIANDO...'; }
+    
+    this.isSubmitting = true;
+    
+    // Garantir reabilitar os botões em caso de erro (no finally)
+    const garantirReabilitacao = () => {
+      if(btnAprovar) { btnAprovar.disabled = false; btnAprovar.textContent = '✅ CONFIRMAR E LIBERAR VEÍCULO'; }
+      if(btnBloquear) { btnBloquear.disabled = false; btnBloquear.textContent = '⛔ REGISTRAR VEÍCULO BLOQUEADO'; }
+    };
+    
     const usuarioNomeCompleto = await userIdentityManager.ensureReady();
     const placaSelecionada = document.getElementById('selPlacaBusca').value;
-    if(!placaSelecionada) return alert("⚠️ Selecione a Placa da carga antes de finalizar.");
+    if(!placaSelecionada) {
+      garantirReabilitacao();
+      this.isSubmitting = false;
+      return alert("⚠️ Selecione a Placa da carga antes de finalizar.");
+    }
 
     // Barreira 1 — bloqueio comercial/financeiro do pedido
-    const itemsCargaCheck = uiBuilder.localDataStore.filter(d => d.placa === placaSelecionada);
+    const itemsCargaCheck = uiBuilder.dataIndexes.byPlaca.get(placaSelecionada) || [];
     const bloqueiosAtivos = itemsCargaCheck.filter(i => i.bloqueio && i.bloqueio.trim() !== '' && i.bloqueio.toUpperCase() !== 'LIBERADO');
     if (bloqueiosAtivos.length > 0) {
+      garantirReabilitacao();
+      this.isSubmitting = false;
       const tipos = [...new Set(bloqueiosAtivos.map(i => i.bloqueio.trim()))].join(', ');
       return alert(`🚫 ENVIO BLOQUEADO\n\nEste pedido possui bloqueio ativo: ${tipos}\n\nDirija-se à recepção e comunique o responsável pelo faturamento.`);
     }
@@ -4395,24 +5031,48 @@ const appController = {
     // Barreira 2 — duplicidade: força leitura mais recente do histórico para reduzir bypass por cache local.
     if (navigator.onLine) {
       const historicoAtual = await apiService.fetchHistoricoData().catch(() => null);
-      if (historicoAtual) uiBuilder.historicoCargas = historicoAtual;
+      if (historicoAtual) uiBuilder.setHistoricoCargas(historicoAtual);
     }
 
-    // Barreira 3 — duplicidade: placa já teve checklist enviado hoje
+    // Barreira 3 — duplicidade: placa já teve checklist enviado hoje (verificação FORÇADA com dados do servidor)
     const placaInp = normalizePlaca(document.getElementById('inpPlaca').value || '');
-    const jaCarregouHoje = truckStatusManager.verificarSeJaCarregouPlanilha(placaInp);
-    const jaCarregouOffline = (this.currentPendingPlacas || []).some(p => normalizePlaca(p) === placaInp);
-    if (jaCarregouHoje || jaCarregouOffline) {
-      return alert(`⚠️ DUPLICIDADE BLOQUEADA\n\nUm checklist para a placa "${placaInp}" já foi registrado hoje.\n\nPara evitar duplicidade, um novo envio não é permitido.\nEm caso de correção, consulte o responsável pelo faturamento.`);
+    if (!placaInp) {
+      garantirReabilitacao();
+      this.isSubmitting = false;
+      return alert("⚠️ Placa inválida. Preencha a placa do veículo.");
     }
 
-    const itemsCarga = uiBuilder.localDataStore.filter(d => d.placa === placaSelecionada);
+    // Forçar verificação em tempo real com o histórico mais recente do servidor
+    let historicoVerificacao = uiBuilder.historicoCargas || [];
+    if (navigator.onLine) {
+      try {
+        const historicoRecente = await apiService.fetchHistoricoData();
+        if (historicoRecente && historicoRecente.length > 0) {
+          historicoVerificacao = historicoRecente;
+          uiBuilder.setHistoricoCargas(historicoRecente);
+        }
+      } catch (e) {
+        console.warn('[DUPLICIDADE] Falha ao buscar histórico fresh:', e);
+      }
+    }
+
+    // Verificar duplicidade no histórico carregado
+    const jaCarregouHoje = uiBuilder.verificarDuplicidadeNoHistorico(placaInp, historicoVerificacao);
+    if (jaCarregouHoje) {
+      return alert(`⚠️ DUPLICIDADE BLOQUEADA\n\nUm checklist para a placa "${placaInp}" já foi registrado hoje no sistema.\n\nPara evitar duplicidade, um novo envio não é permitido.\nEm caso de correção, consulte o responsável pelo faturamento.`);
+    }
+
+    const itemsCarga = uiBuilder.dataIndexes.byPlaca.get(placaSelecionada) || [];
     const cli = [...new Set(itemsCarga.map(i => i.cliente))].join(' | ');
     const ped = [...new Set(itemsCarga.map(i => i.pedido))].join(' | ');
 
     let missingCheck = false;
     config.checklist.forEach(c => { if(c.type !== 'text' && !document.querySelector(`input[name="chk_${c.id}"]:checked`)) missingCheck = true; });
-    if(missingCheck) return alert("⚠️ Por favor, responda a todos os itens do Checklist de Segurança.");
+    if(missingCheck) {
+      garantirReabilitacao();
+      this.isSubmitting = false;
+      return alert("⚠️ Por favor, responda a todos os itens do Checklist de Segurança.");
+    }
 
     const base64Frente = document.getElementById('base64Frente').value;
     const base64Traseira = document.getElementById('base64Traseira').value;
@@ -4443,17 +5103,17 @@ const appController = {
       const l = (loteInput?.dataset?.lote || loteInput?.value || '').trim() || 'S/ Lote';
       const qPerda = parseBRNumber(document.getElementById(`inpPerda_${i}`).value); 
       const mPerda = document.getElementById(`selMotivo_${i}`).value;
-      if (q < 0 || qPerda < 0) return alert(`⛔ Valores negativos não permitidos (Linha ${i}).`);
+      if (q < 0 || qPerda < 0) { garantirReabilitacao(); this.isSubmitting = false; return alert(`⛔ Valores negativos não permitidos (Linha ${i}).`); }
       if(p && (q > 0 || qPerda > 0)) {
         hasMaterial = true; 
         if (!payload.produto) payload.produto = p;
-        if(qPerda > 0 && !mPerda) return alert(`⛔ Informe o motivo da perda na (Linha ${i}).`);
+        if(qPerda > 0 && !mPerda) { garantirReabilitacao(); this.isSubmitting = false; return alert(`⛔ Informe o motivo da perda na (Linha ${i}).`); }
         payload.quantidadeTotal += q; 
         payload.linhasOperacao.push({ produto: p, quantidade: q, lote: l, perda: qPerda, motivoPerda: mPerda || "-" });
       }
     }
     
-    if(!hasMaterial) return alert("⚠️ Informe a quantidade carregada de pelo menos um produto.");
+    if(!hasMaterial) { garantirReabilitacao(); this.isSubmitting = false; return alert("⚠️ Informe a quantidade carregada de pelo menos um produto."); }
 
     config.checklist.forEach(c => {
       payload.checklist[c.lbl] = c.type === 'text' 
@@ -4465,6 +5125,8 @@ const appController = {
     const guard = await checklistGuardManager.validarAntesDoEnvio(payload);
     payload.hashChecklist = guard.hashChecklist;
     if (guard.duplicate?.duplicated) {
+      garantirReabilitacao();
+      this.isSubmitting = false;
       alert(
         `⚠️ DUPLICIDADE BLOQUEADA\n\n` +
         `${guard.duplicate.reason}\n\n` +
@@ -4503,26 +5165,9 @@ const appController = {
         alert("❌ ERRO DO SCRIPT:\n\n" + (resp.message || "Erro desconhecido."));
       }
     } catch(err) { 
-      payload.statusChecklist = checklistGuardManager.checklistStatus.EM_ENVIO;
-      await dbManager.savePending('OPERACAO', payload);
-      checklistGuardManager.registrarChecklistFinalizado({
-        placaNormalizada: payload.placaNormalizada,
-        dataOperacao: payload.dataOperacao,
-        tipoChecklist: payload.tipoChecklist,
-        hashChecklist: payload.hashChecklist,
-        usuarioNomeCompleto,
-        status: checklistGuardManager.checklistStatus.EM_ENVIO
-      });
-      await checklistGuardManager.unlockChecklistPorPlaca(payload.placaNormalizada, { status: checklistGuardManager.checklistStatus.EM_ENVIO });
-      alert("📡 MODO OFFLINE DETECTADO!\n\nSeu registro foi salvo com segurança no seu dispositivo e será enviado automaticamente quando a internet voltar.");
-      uiBuilder.clearDependentFields(); 
-      document.getElementById('selPlacaBusca').value = '';
-      
-      const pending = await dbManager.getAllPending();
-      this.currentPendingPlacas = (pending || []).filter(p => p.type === 'OPERACAO').map(p => p.payload.placaNormalizada || p.payload.placa);
-      dashboardEngine.renderExecTable(this.lastParsedData, this.currentPendingPlacas);
-      
-      syncManager.updateStatus(navigator.onLine);
+      payload.statusChecklist = checklistGuardManager.checklistStatus.CANCELADO;
+      console.error('[SUBMIT] Erro no envio:', err);
+      alert("❌ FALHA NA CONEXÃO\n\nNão foi possível enviar o registro. Verifique sua conexão com a internet e tente novamente.\n\nO sistema não permiteenvio offline para evitar duplicidade de checklists.");
     } finally { 
       await checklistGuardManager.unlockChecklistPorPlaca(payload.placaNormalizada, { silent: true }).catch(() => {});
       this.isSubmitting = false; uiBuilder.toggleLoader(false); 
@@ -4550,8 +5195,8 @@ const auditManager = {
       support,
       risks: {
         cacheGrowth: 'mitigado por limpeza 8h + limpeza de caches legados do SW',
-        duplicateChecklist: 'mitigado por validação local, hash, fila offline e API de lock/duplicidade quando suportada',
-        offlineDataLoss: 'mitigado com IndexedDB e fila de reenvio',
+        duplicateChecklist: 'mitigado por verificação em tempo real com servidor, validação local, hash e lock de edição',
+        offlineDataLoss: 'REMOVIDO - sistema não permite mais envio offline para evitar duplicidade',
         duplicateIntervals: 'mitigado por guards de timer no sync/resilience',
         websocketDuplication: 'mitigado por única instância de conexão'
       }
@@ -4822,10 +5467,8 @@ const perdasController = {
         this.limparPerda(); 
       } else { alert("❌ ERRO DO SCRIPT:\n\n" + resp.message); }
     } catch(err) { 
-      await dbManager.savePending('BAIXA_PERDA', payload);
-      alert("📡 MODO OFFLINE DETECTADO!\n\nA Baixa de Perda foi salva no seu dispositivo e será sincronizada assim que a internet voltar.");
-      this.limparPerda();
-      syncManager.updateStatus(navigator.onLine);
+      console.error('[PERDAS] Erro no envio:', err);
+      alert("❌ FALHA NA CONEXÃO\n\nNão foi possível enviar o registro. Verifique sua conexão com a internet e tente novamente.\n\nO sistema não permite envio offline para evitar inconsistências de dados.");
     } finally { uiBuilder.toggleLoader(false); }
   }
 };
