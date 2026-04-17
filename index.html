@@ -4935,7 +4935,7 @@ this.currentPendingPlacas = [];
     return this.silentRefreshPromise;
   },
 
-  async handleRefresh() {
+async handleRefresh() {
     if (this.refreshPromise) return this.refreshPromise;
     if(!navigator.onLine) return; 
     const startedAt = nowMs();
@@ -4944,19 +4944,23 @@ this.currentPendingPlacas = [];
       try {
       uiBuilder.setFatalError(false);
       
-const [rawValues, historicoRaw, rncRaw, rawEstoque] = await Promise.all([
-          apiService.fetchSheetData(),
-          apiService.fetchHistoricoData(),
-          apiService.fetchRncData(),
-          apiService.fetchEstoqueData().catch(() => null)
-      ]);
+      let rawValues = null, historicoRaw = null, rncRaw = null, rawEstoque = null;
+      
+      try { rawValues = await apiService.fetchSheetData(); } catch(e) { console.warn('[REFRESH] fetchSheetData falhou:', e.message); }
+      try { historicoRaw = await apiService.fetchHistoricoData(); } catch(e) { console.warn('[REFRESH] fetchHistoricoData falhou:', e.message); }
+      try { rncRaw = await apiService.fetchRncData(); } catch(e) { console.warn('[REFRESH] fetchRncData falhou:', e.message); }
+      try { rawEstoque = await apiService.fetchEstoqueData(); } catch(e) { console.warn('[REFRESH] fetchEstoqueData falhou:', e.message); }
 
       const parsedData = dataParser.parse(rawValues || []);
-      uiBuilder.setHistoricoCargas(historicoRaw || []);
-      uiBuilder.setRncCargas(dataParser.parseRnc(rncRaw));
+      if (historicoRaw) uiBuilder.setHistoricoCargas(historicoRaw);
+      if (rncRaw) uiBuilder.setRncCargas(dataParser.parseRnc(rncRaw));
       
       let lotesMap = null; 
-      if (rawEstoque) lotesMap = dataParser.parseEstoque(rawEstoque);
+      if (rawEstoque) {
+        try {
+          lotesMap = dataParser.parseEstoque(rawEstoque);
+        } catch(e) { console.warn('[REFRESH] parseEstoque falhou:', e.message); }
+      }
       
       this.lastParsedData = parsedData; 
       uiBuilder.localDataStore = parsedData;
@@ -4981,6 +4985,7 @@ this.currentPendingPlacas = [];
       logPerf('[QUERY] Carga completa inicial', startedAt, `${parsedData.length} registros`);
 
     } catch (error) {
+      console.error('[REFRESH] Erro:', error);
       uiBuilder.setFatalError(true, false, "FALHA DE LIGAÇÃO", "Não foi possível carregar os dados. Verifique sua conexão.");
       } finally { uiBuilder.toggleLoader(false); this.refreshPromise = null; }
     })();
